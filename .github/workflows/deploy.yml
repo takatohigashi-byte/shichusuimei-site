@@ -1,0 +1,67 @@
+# 四柱推命サイトを本番（Xserver）へ自動でアップロードする設定です。
+#
+# しくみ： GitHub の main にファイルが入るたびに、GitHub の側が
+# FTPS（暗号化した転送）で Xserver の shichu-techo.com/public_html へ
+# 差分だけをアップロードします。手動で実行することもできます
+# （GitHub の Actions 画面から「Run workflow」）。
+#
+# 接続情報（サーバー名・ユーザー名・パスワード）は、このファイルには
+# 書かず、GitHub の Secrets から読みます。登録が必要な項目：
+#   Secrets: FTP_SERVER / FTP_USERNAME / FTP_PASSWORD
+#   Variables（任意）: FTP_SERVER_DIR
+#     … FTPアカウントの接続先からのフォルダ。未設定なら「./」。
+#       設定するときは最後に「/」を付けること（例：subdir/）。
+#
+# 安全のための決めごと：
+# - dangerous-clean-slate は false 固定。サーバー側のフォルダを
+#   一度空にする動作はしません。.htaccess など、GitHub に無い
+#   サーバー側のファイルは消えません。
+
+name: 本番サイトへ自動アップロード
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# アップロードが重ならないようにする（終わるまで次を待たせる）
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  web-deploy:
+    name: Xserverへアップロード
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: コードを取得
+        uses: actions/checkout@v4
+
+      - name: FTPSでアップロード
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./
+          server-dir: ${{ vars.FTP_SERVER_DIR || './' }}
+          # サーバー側を空にしてから上げる動作は絶対にしない
+          dangerous-clean-slate: false
+          # アップロードしないもの（既定の除外も上書きされるため再掲）
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/.github/**
+            **/SHA1SUMS
+            **/*.muse-github-snapshot-sync.json
+            **/四柱推命_無料鑑定.html
+            **/docs/**
+            **/screenshots5/**
+            **/.nojekyll
