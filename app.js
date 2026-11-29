@@ -1321,6 +1321,7 @@
     var points = natalGogyoPoints(r);
     var levels = individualGogyoLevels(r, points);
     h += '<p class="note">五行のバランスは、命式の●を1点、△を1組1.5点として数えます。大運と流年も1点ずつ加え、合う組はすべて数えます。合は2つの柱が結びついて生まれる働きなので、1つの星より強く見ています。</p>';
+    h += '<p class="note">見えていない星の補い方は、ひとつではありません。その星を持つ人と付き合うことも、その一つで、いちばん簡単な補い方です。</p>';
     h += gogyoAdjustmentHtml(r.groups, levels);
     var bal = gogyoBalanceItems(r, points, levels);
     h+='<details class="more inner"><summary>もっと読む</summary>';
