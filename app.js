@@ -363,6 +363,7 @@
       var c = currentForRyunenYear(r, y, year), star = c.ryunen;
       var offset = fortuneCycleOffset(star.name.charAt(1), r.kubou);
       var phase = fortunePhaseAt(offset);
+      var ryunenText = (T.ryunenJuniun && T.ryunenJuniun[star.juniun]) || '';
       cards += `<li class="fortune-ryunen-card"${y === year ? ' aria-current="date"' : ''}>
         <div class="fortune-ryunen-date"><strong>${y}年</strong>${y === year ? '<span>今年</span>' : ''}</div>
         <div class="fortune-ryunen-pillar"><strong>${esc(star.name)}</strong><span>${c.age >= 1 ? '数え' + c.age + '歳' : '生年より前'}</span></div>
@@ -373,6 +374,7 @@
           <span class="fortune-ryunen-phase" data-phase="${esc(phase.style)}">${esc(phase.name)}</span>
           ${phase.kubou ? '<span class="fortune-ryunen-kubou">空亡</span>' : ''}
         </div>
+        ${ryunenText ? '<p class="fortune-ryunen-text">' + esc(ryunenText) + '</p>' : ''}
       </li>`;
     }
     return `<section id="guide-fortune-ryunen" aria-labelledby="fortune-ryunen-title">
