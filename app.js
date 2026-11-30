@@ -25,6 +25,13 @@
   function tsuUn(star) { var o = T.tsuhen[star]; return o ? o.un : ''; }
   function junText(j) { var o = T.juniun[j]; return o ? '（' + o.stage + '）' + o.text : ''; }
   function junUn(j) { var o = T.juniun[j]; return o ? o.un : ''; }
+  var JUN_IMG = { '長生': 'chosei', '沐浴': 'mokuyoku', '冠帯': 'kantai', '建禄': 'kenroku', '帝旺': 'teiou', '衰': 'sui', '病': 'byo', '死': 'shi', '墓': 'bo', '絶': 'zetsu', '胎': 'tai', '養': 'yo' };
+  function junImg(j, cls) {
+    var f = JUN_IMG[j];
+    if (!f) return '';
+    var src = (window.JUN_IMG_DATA && window.JUN_IMG_DATA[f]) || ('img/juniun-' + f + '.webp');
+    return '<img class="' + (cls || 'jun-illust') + '" src="' + src + '" alt="" loading="lazy">';
+  }
 
   function splitSentences(s) {
     s = String(s || '').trim();
@@ -95,7 +102,7 @@
     if (ju) {
       dedupSentences(ju).forEach(function (t) { period.push(t); });
     }
-    var h = '';
+    var h = junImg(juniun);
     function blk(title, arr) {
       if (!arr.length) return;
       h += '<h4>' + esc(title) + '</h4>' + arr.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('');
@@ -374,7 +381,7 @@
           <span class="fortune-ryunen-phase" data-phase="${esc(phase.style)}">${esc(phase.name)}</span>
           ${phase.kubou ? '<span class="fortune-ryunen-kubou">空亡</span>' : ''}
         </div>
-        ${ryunenText ? '<p class="fortune-ryunen-text">' + esc(ryunenText) + '</p>' : ''}
+        ${ryunenText ? junImg(star.juniun, 'fortune-ryunen-thumb') + '<p class="fortune-ryunen-text">' + esc(ryunenText) + '</p>' : ''}
       </li>`;
     }
     return `<section id="guide-fortune-ryunen" aria-labelledby="fortune-ryunen-title">
@@ -1047,6 +1054,7 @@
     h += parasHtml(tsuKaku(r.genmei));
     if (mon.juniun) {
       h += '<h3>' + ty('十二運') + 'の現れ方（' + tyCell(mon.juniun) + '）</h3>';
+      h += junImg(mon.juniun);
       if (['死', '墓', '絶', '病'].indexOf(mon.juniun) >= 0) {
         h += '<p class="note">この名前は、怖い出来事を意味するものではありません。今のあなたに、どんな力が働きやすいかを示す言葉です。</p>';
       }
