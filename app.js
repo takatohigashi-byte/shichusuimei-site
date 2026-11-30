@@ -1365,7 +1365,7 @@
   }
   function captureElement(el, opt) {
     if (typeof html2canvas !== 'function') return Promise.reject(new Error('画像ライブラリを読み込めませんでした'));
-    return html2canvas(el, Object.assign({
+    var options = Object.assign({
       backgroundColor: '#ffffff',
       scale: 2,
       useCORS: true,
@@ -1379,7 +1379,11 @@
         if (node.classList.contains('qpop') || node.id === 'qpop' || node.id === 'tour') return true;
         return false;
       }
-    }, opt || {}));
+    }, opt || {});
+    if (options.onclone) {
+      options.onclone = options.onclone.bind(null, options);
+    }
+    return html2canvas(el, options);
   }
   function canvasToPngBlob(canvas) {
     return new Promise(function (resolve, reject) {
@@ -1431,7 +1435,7 @@
     var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
     if (typeof html2canvas !== 'function' || !JsPDF) { setSaveStatus('PDFライブラリを読み込めませんでした'); return; }
     setSaveStatus('PDFを準備しています…');
-    var width = 820, scale = 2, breaks;
+    var width = 820, scale = 2, maxWindowHeight = 2400;
     Promise.resolve().then(function () {
       var pdf = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
       var margin = 10;
@@ -1440,54 +1444,91 @@
       var pageCanvasH = Math.floor(width * scale * usableH / usableW);
       var sourceSvg = el.querySelector('svg.gogyo');
       var art = sourceSvg && sourceSvg.cloneNode(true);
-      return captureElement(el, {
-        backgroundColor: '#fff7fa',
-        width: width,
-        windowWidth: width + 36,
-        scale: scale,
-        onclone: function (doc, root) {
-          root.style.width = width + 'px';
-          root.style.display = 'flow-root';
-          root.querySelectorAll('button,.guide-hl').forEach(function (node) {
-            if (node.matches('button')) node.remove();
-            else node.classList.remove('guide-hl');
-          });
-          root.querySelectorAll('details:not([open]) > :not(summary)').forEach(function (node) {
-            node.remove();
-          });
-          var svg = root.querySelector('svg.gogyo');
-          if (svg && art) {
-            // SVG に画面上の位置や寸法がインライン化される前の図を使う。
-            art.setAttribute('width', '360');
-            art.setAttribute('height', '350');
-            art.setAttribute('font-family', doc.defaultView.getComputedStyle(svg).fontFamily);
-            var img = doc.createElement('img');
-            img.width = 360;
-            img.height = 350;
-            img.alt = svg.getAttribute('aria-label');
-            img.style.cssText = 'display:block;margin:0 auto';
-            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(art));
-            svg.replaceWith(img);
-          }
+      var breaks, totalHeight;
+      var windowStart = 0, windowEnd = 0, nextBreak = 0;
+      var slice = document.createElement('canvas');
+      slice.width = width * scale;
+
+      function chooseWindowEnd() {
+        var limit = Math.min(windowStart + maxWindowHeight * scale, totalHeight);
+        if (limit === totalHeight) return limit;
+        var end = windowStart;
+        for (var i = nextBreak; i < breaks.length && breaks[i] <= limit; i++) {
+          if (breaks[i] > windowStart) end = breaks[i];
+        }
+        return end > windowStart ? end : limit;
+      }
+
+      function prepareClone(options, doc, root) {
+        root.style.width = width + 'px';
+        root.style.display = 'flow-root';
+        root.querySelectorAll('button,.guide-hl').forEach(function (node) {
+          if (node.matches('button')) node.remove();
+          else node.classList.remove('guide-hl');
+        });
+        root.querySelectorAll('details:not([open]) > :not(summary)').forEach(function (node) {
+          node.remove();
+        });
+        var svg = root.querySelector('svg.gogyo');
+        if (svg && art) {
+          // SVG に画面上の位置や寸法がインライン化される前の図を使う。
+          art.setAttribute('width', '360');
+          art.setAttribute('height', '350');
+          art.setAttribute('font-family', doc.defaultView.getComputedStyle(svg).fontFamily);
+          var img = doc.createElement('img');
+          img.width = 360;
+          img.height = 350;
+          img.alt = svg.getAttribute('aria-label');
+          img.style.cssText = 'display:block;margin:0 auto';
+          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(art));
+          svg.replaceWith(img);
+        }
+        if (!breaks) {
           breaks = pdfBreaks(root, pageCanvasH / scale).map(function (y) { return Math.round(y * scale); });
+          totalHeight = Math.ceil(root.getBoundingClientRect().height) * scale;
         }
-      }).then(function (canvas) {
-        breaks.push(canvas.height);
-        var slice = document.createElement('canvas');
-        slice.width = canvas.width;
-        var y = 0, next = 0;
-        while (y < canvas.height) {
-          var end = y;
-          while (next < breaks.length && breaks[next] <= y + pageCanvasH) end = breaks[next++];
-          if (end <= y) throw new Error('この表示をページに収められませんでした。「印刷する」から保存してください。');
-          slice.height = end - y;
-          slice.getContext('2d').drawImage(canvas, 0, y, canvas.width, slice.height, 0, 0, slice.width, slice.height);
-          if (y) pdf.addPage();
-          pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, usableW, slice.height * usableW / slice.width);
-          y = end;
-        }
-        saveBlob(pdf.output('blob'), '四柱推命_鑑定結果.pdf');
-      });
+        // html2canvas は onclone の後で撮影範囲を読み取る。
+        windowEnd = chooseWindowEnd();
+        options.height = (windowEnd - windowStart) / scale;
+      }
+
+      function captureWindow() {
+        return captureElement(el, {
+          backgroundColor: '#fff7fa',
+          width: width,
+          height: maxWindowHeight,
+          y: windowStart / scale,
+          windowWidth: width + 36,
+          scale: scale,
+          onclone: prepareClone
+        }).then(function (canvas) {
+          var y = 0;
+          try {
+            while (y < canvas.height) {
+              var end = y;
+              var limit = y + pageCanvasH;
+              while (nextBreak < breaks.length && breaks[nextBreak] - windowStart <= Math.min(limit, canvas.height)) {
+                end = Math.max(end, breaks[nextBreak++] - windowStart);
+              }
+              if (canvas.height <= limit) end = canvas.height;
+              if (end <= y) throw new Error('この表示をページに収められませんでした。「印刷する」から保存してください。');
+              slice.height = end - y;
+              slice.getContext('2d').drawImage(canvas, 0, y, canvas.width, slice.height, 0, 0, slice.width, slice.height);
+              if (windowStart || y) pdf.addPage();
+              pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, usableW, slice.height * usableW / slice.width);
+              y = end;
+            }
+          } finally {
+            canvas.width = canvas.height = 0;
+            slice.height = 0;
+          }
+          windowStart = windowEnd;
+          if (windowStart < totalHeight) return captureWindow();
+          saveBlob(pdf.output('blob'), '四柱推命_鑑定結果.pdf');
+        });
+      }
+
+      return captureWindow();
     }).catch(function (err) { setSaveStatus('PDFの保存に失敗しました: ' + (err && err.message ? err.message : err)); });
   }
   function printChart() { window.print(); }
