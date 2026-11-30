@@ -27,7 +27,9 @@
   function junUn(j) { var o = T.juniun[j]; return o ? o.un : ''; }
   function illustImg(name, cls) {
     var svg = window.ILLUST && window.ILLUST[name];
-    return svg ? '<span class="' + (cls || 'jun-illust') + '" aria-hidden="true">' + svg + '</span>' : '';
+    if (!svg) return '';
+    if (cls === 'gogyo-illust') return '<span class="' + cls + '" aria-hidden="true">' + svg + '</span>';
+    return '<figure class="' + (cls || 'jun-illust') + ' term-fig">' + svg + '<figcaption>' + esc(name) + '</figcaption></figure>';
   }
   function junImg(j, cls) { return illustImg(j, cls); }
 
@@ -88,7 +90,7 @@
     return splitSentences(s).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('');
   }
   var CARE_RE = /たら|ときは|すぎ|ひと呼吸|注意|確認|ペース配分|休息|余裕|おいて|整え|見直|過ぎない|押さえ/;
-  function unkiBody(stemStar, juniun) {
+  function unkiBody(stemStar, juniun, kanshi) {
     var sents = dedupSentences(tsuUn(stemStar));
     var period = [], care = [], tips = [];
     sents.forEach(function (t, i) {
@@ -101,6 +103,7 @@
       dedupSentences(ju).forEach(function (t) { period.push(t); });
     }
     var h = junImg(juniun);
+    if (kanshi) h += illustImg(kanshi.charAt(1), 'jun-illust sub');
     function blk(title, arr) {
       if (!arr.length) return;
       h += '<h4>' + esc(title) + '</h4>' + arr.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('');
@@ -1563,6 +1566,7 @@
 
     h += '<section class="card text featured" id="guide-honmei"><h2>' + ty('本命') + 'の鑑定</h2>';
     h += '<h3>あなたの本質（' + ty('日干') + '：' + kanYomi(r.dayStem) + '＝' + esc(T.nikkan[r.dayStem].img) + '）</h3>';
+    h += illustImg(r.dayStem);
     h += '<p class="note">いつの時期も変わらない、あなたの芯がここにあります。</p>';
     h += nikkanHtml(T.nikkan[r.dayStem]);
     h += '</section>';
@@ -1604,17 +1608,17 @@
         h += '<section class="card text" id="guide-unki"><h2>' + ty('大運') + qTip('daiun', '大運') + '・今年・今月</h2>';
         h += currentGogyoHtml(r);
         if (c.daiun) {
-          h += '<div class="unki-block"><h3>' + unkiHeading('daiun', c.daiun, r) + qTip('daiun', '大運') + '</h3><p class="note">' + (c.daiun.from ? '数え' + c.daiun.from + '〜' + c.daiun.to + '歳' : '') + (c.daiun.name ? '・' + kanshiYomi(c.daiun.name) : '') + (c.daiun.stemStar ? '・' + tyCell(c.daiun.stemStar) : '') + '</p>' + unkiBody(c.daiun.stemStar, c.daiun.juniun);
+          h += '<div class="unki-block"><h3>' + unkiHeading('daiun', c.daiun, r) + qTip('daiun', '大運') + '</h3><p class="note">' + (c.daiun.from ? '数え' + c.daiun.from + '〜' + c.daiun.to + '歳' : '') + (c.daiun.name ? '・' + kanshiYomi(c.daiun.name) : '') + (c.daiun.stemStar ? '・' + tyCell(c.daiun.stemStar) : '') + '</p>' + unkiBody(c.daiun.stemStar, c.daiun.juniun, c.daiun.name);
           h += luckRelHtml(r, '大運', c.daiun, 'この10年（大運' + (c.daiun.name ? ' ' + c.daiun.name : '') + '）');
           h += '</div>';
         }
         if (c.ryunen) {
-          h += '<div class="unki-block"><h3>' + unkiHeading('year', c.ryunen, r) + qTip('ryunen', '流年') + '</h3>' + unkiBody(c.ryunen.stemStar, c.ryunen.juniun);
+          h += '<div class="unki-block"><h3>' + unkiHeading('year', c.ryunen, r) + qTip('ryunen', '流年') + '</h3>' + unkiBody(c.ryunen.stemStar, c.ryunen.juniun, c.ryunen.name);
           h += luckRelHtml(r, '流年', c.ryunen, '今年（' + ryunenYear(r) + (c.ryunen.name ? ' ' + c.ryunen.name : '') + '）');
           h += '</div>';
         }
         if (c.ryugetsu) {
-          h += '<div class="unki-block"><h3>' + unkiHeading('month', c.ryugetsu, r) + qTip('ryugetsu', '月運') + '</h3>' + unkiBody(c.ryugetsu.stemStar, c.ryugetsu.juniun);
+          h += '<div class="unki-block"><h3>' + unkiHeading('month', c.ryugetsu, r) + qTip('ryugetsu', '月運') + '</h3>' + unkiBody(c.ryugetsu.stemStar, c.ryugetsu.juniun, c.ryugetsu.name);
           h += luckRelHtml(r, '流月', c.ryugetsu, '今月');
           h += '</div>';
         }
@@ -1622,7 +1626,7 @@
           if (c.ryunen && c.ryujitsu.name === c.ryunen.name) {
             h += '<div class="unki-block"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3><p>今日は、今年の流れの中で、目の前のひとつに取り組む日です。ひとつ終えたら、小さく区切りをつけましょう。</p></div>';
           } else {
-            h += '<div class="unki-block"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3>' + unkiBody(c.ryujitsu.stemStar, c.ryujitsu.juniun) + '</div>';
+            h += '<div class="unki-block"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3>' + unkiBody(c.ryujitsu.stemStar, c.ryujitsu.juniun, c.ryujitsu.name) + '</div>';
           }
         }
         h += '</section>';
