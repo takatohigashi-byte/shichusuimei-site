@@ -25,13 +25,11 @@
   function tsuUn(star) { var o = T.tsuhen[star]; return o ? o.un : ''; }
   function junText(j) { var o = T.juniun[j]; return o ? '（' + o.stage + '）' + o.text : ''; }
   function junUn(j) { var o = T.juniun[j]; return o ? o.un : ''; }
-  var JUN_IMG = { '長生': 'chosei', '沐浴': 'mokuyoku', '冠帯': 'kantai', '建禄': 'kenroku', '帝旺': 'teiou', '衰': 'sui', '病': 'byo', '死': 'shi', '墓': 'bo', '絶': 'zetsu', '胎': 'tai', '養': 'yo' };
-  function junImg(j, cls) {
-    var f = JUN_IMG[j];
-    if (!f) return '';
-    var src = (window.JUN_IMG_DATA && window.JUN_IMG_DATA[f]) || ('img/juniun-' + f + '.webp');
-    return '<img class="' + (cls || 'jun-illust') + '" src="' + src + '" alt="" loading="lazy">';
+  function illustImg(name, cls) {
+    var svg = window.ILLUST && window.ILLUST[name];
+    return svg ? '<span class="' + (cls || 'jun-illust') + '" aria-hidden="true">' + svg + '</span>' : '';
   }
+  function junImg(j, cls) { return illustImg(j, cls); }
 
   function splitSentences(s) {
     s = String(s || '').trim();
@@ -492,7 +490,8 @@
       var score = points[groups[group].elem];
       return {
         title: label + 'は、' + gogyoCountPhrase(score),
-        text: gogyoCountText(group, score)
+        text: gogyoCountText(group, score),
+        elem: groups[group].elem
       };
     });
   }
@@ -1048,6 +1047,7 @@
     var h = '<section class="card text featured" id="guide-month"><h2>人生の中心（' + ty('月柱') + '）</h2>';
     h += '<p class="note">' + esc(T.monthCoreIntro || '') + '</p>';
     h += '<h3>' + ty('月柱') + 'の天干の' + ty('通変星') + '（' + starSoft(mon.stemStar) + '）</h3>';
+    h += illustImg(mon.stemStar);
     h += parasHtml(tsuText(mon.stemStar));
     h += '<h3>社会で育てていく持ち味（' + ty('格局') + '：' + tyWrap(r.kakkyoku) + '）</h3>';
     h += '<p>仕事や人と関わるとき、あなたの持ち味はこんなふうに生きてきます。</p>';
@@ -1336,7 +1336,7 @@
     h += gogyoAdjustmentHtml(r.groups, levels);
     var bal = gogyoBalanceItems(r, points, levels);
     h+='<details class="more inner"><summary>もっと読む</summary>';
-    h+=bal.map(function(a){return '<h4>'+tyWrap(a.title)+'</h4>'+dedupParas(a.text);}).join('');
+    h+=bal.map(function(a){return '<h4>'+illustImg(a.elem, 'gogyo-illust')+tyWrap(a.title)+'</h4>'+dedupParas(a.text);}).join('');
     h+='<p class="note">●は命式の天干と地支を数えたものです。ほかの記号は、組み合わせや今の流れを示します。</p></details>';
     h+='<h3>今の流れ</h3><p>＋はこの10年、⊕は今年のテーマです。生まれ持った数が増減したわけではありません。下の「大運・今年・今月」で、いま試したいことを一つ選んでみましょう。</p></section>';
     return h;
