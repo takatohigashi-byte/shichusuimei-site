@@ -1854,6 +1854,30 @@
       }));
     } catch (err) {}
   }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function restoreLastInput() {
+    var raw = null;
+    try { raw = localStorage.getItem('shichu_last_input'); } catch (err) {}
+    if (!raw) return;
+    var v = null;
+    try { v = JSON.parse(raw); } catch (err) {}
+    if (!v || !v.y || !v.m || !v.d) return;
+    $('birth').value = v.y + '-' + pad2(v.m) + '-' + pad2(v.d);
+    if (v.hour == null) {
+      $('notime').checked = true; $('time').disabled = true; $('time').value = '';
+    } else {
+      $('notime').checked = false; $('time').disabled = false;
+      $('time').value = pad2(v.hour) + ':' + pad2(v.minute || 0);
+    }
+    if (v.gender === '男' || v.gender === '女') $('gender').value = v.gender;
+    if ($('savedNote')) $('savedNote').hidden = false;
+  }
+  function forgetSavedInput() {
+    try { localStorage.removeItem('shichu_last_input'); } catch (err) {}
+    $('birth').value = ''; $('time').value = '';
+    $('notime').checked = false; $('time').disabled = false;
+    if ($('savedNote')) $('savedNote').hidden = true;
+  }
   function run(e) {
     if (e) e.preventDefault();
     var msg = missingTime('', '');
@@ -1864,6 +1888,7 @@
       var result = S.compute(input);
       result.displayName = $('birthName').value.trim();
       saveLastInput(input);
+      if ($('savedNote')) $('savedNote').hidden = false;
       render(result);
       if ($('out')) try { $('out').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e2) {}
     } catch (err) { showInputError(false, 'エラー: ' + err.message); }
@@ -1912,6 +1937,8 @@
     }
     if (!ev.target.closest || !ev.target.closest('.qpop')) closeTip();
   });
+  restoreLastInput();
+  if ($('forgetInput')) $('forgetInput').addEventListener('click', forgetSavedInput);
   var q = (location.search || '').replace(/^\?/, '');
   if (q.indexOf('shot=kantei') >= 0) {
     $('birth').value = '1985-09-18'; $('time').value = '12:00'; $('gender').value = '女'; $('notime').checked = false; $('time').disabled = false;

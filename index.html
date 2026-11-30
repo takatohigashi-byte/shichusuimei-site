@@ -29,6 +29,7 @@ body{margin:0;font-family:"Zen Maru Gothic","M PLUS Rounded 1c","Hiragino Maru G
 .site-brand h1{margin:0;font-size:clamp(1.25rem,4.8vw,1.8rem);line-height:1.35;letter-spacing:.05em;color:#7a4a66}
 #kantei-top #lead{margin:10px auto 0;max-width:34em;color:#775b71;font-size:.9rem}
 .site-hero{display:block;width:100%;max-width:560px;height:auto;margin:14px auto 0}
+#forgetInput{margin-left:6px;font-size:.78rem;padding:3px 10px;border-radius:999px;border:1px solid #e5b7cb;background:#fff;color:#a04a72;cursor:pointer}
 main{max-width:1000px;margin:0 auto;padding:18px}
 .card{background:var(--card);border:none;border-radius:22px;padding:22px 24px;margin:18px 0;box-shadow:0 3px 14px rgba(185,163,227,.16)}
 .card h2{font-size:clamp(1.08rem,3.7vw,1.25rem);line-height:1.45;margin:0 0 12px;color:#a94974}
@@ -532,6 +533,7 @@ header .philosophy .philosophy-title{margin:0 0 4px;font-size:.82rem;font-weight
     <label>性別<select id="gender"><option>女</option><option>男</option></select></label>
     <label>どの日の運を見る？（ふつうは今日）<input type="date" id="target"></label>
     <button type="submit">鑑定する</button>
+    <p class="note" id="savedNote" hidden>前回の入力は、この端末の中だけに覚えています（サーバーには送りません）。<button type="button" id="forgetInput">端末の記憶を消す</button></p>
     <details id="debugSettings" hidden>
       <summary>計算設定（検証用）</summary>
       <label>節入り判定<select id="mode"><option value="excel">簡易（日付のみで判定）</option><option value="precise" selected>精密（節入り時刻・JST）※標準</option></select></label>
@@ -775,7 +777,7 @@ header .philosophy .philosophy-title{margin:0 0 4px;font-size:.82rem;font-weight
 <script src="texts.js?v=20261130g"></script>
 <script src="hoshi.js?v=20261130b"></script>
 <script src="illust.js?v=20261130a"></script>
-<script src="app.js?v=20261130f"></script>
+<script src="app.js?v=20261130g"></script>
 <script src="install.js?v=20261130c"></script>
 </body>
 </html>
