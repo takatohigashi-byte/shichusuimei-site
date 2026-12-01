@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 126">
+  <defs>
+    <path id="star" d="M0-8 Q1.5-1.5 8 0 Q1.5 1.5 0 8 Q-1.5 1.5-8 0 Q-1.5-1.5 0-8Z"/>
+  </defs>
+  <rect x="1" y="1" width="558" height="124" rx="32" fill="#fff8fc" stroke="#fff"/>
+  <g transform="translate(66 66)">
+    <circle r="39" fill="#e2f5e9"/>
+    <ellipse cy="20" rx="21" ry="5" fill="#c5e9d8"/>
+    <path d="M0 19 Q-3 2 8-11" fill="none" stroke="#6eac91" stroke-width="3" stroke-linecap="round"/>
+    <path d="M1 9 Q-18 9-22-10 Q-3-11 1 9Z" fill="#91cbb0"/>
+    <path d="M3 0 Q1-17 21-23 Q24-6 3 0Z" fill="#7dbd9d"/>
+    <use href="#star" transform="translate(-19 -20) scale(.55)" fill="#fff"/>
+  </g>
+  <g transform="translate(173 59)">
+    <circle r="39" fill="#ffe7ef"/>
+    <path d="M0-26V-21 M0 21V26 M-26 0H-21 M21 0H26 M-18-18L-15-15 M18-18L15-15 M-18 18L-15 15 M18 18L15 15" stroke="#e87fa6" stroke-width="3" stroke-linecap="round"/>
+    <circle r="15" fill="#f4a487"/>
+    <circle cx="-3" cy="-3" r="8" fill="#ffc3a5"/>
+  </g>
+  <g transform="translate(280 66)">
+    <circle r="39" fill="#fff0df"/>
+    <circle cx="15" cy="-16" r="8" fill="#f5cf94"/>
+    <path d="M-31 18 Q-12-15-4-13 Q5-13 21 18Z" fill="#d6aa85"/>
+    <path d="M-24 18 Q-8 7 2 11 Q17-4 30 18 Q12 31-24 18Z" fill="#eac1a2"/>
+    <use href="#star" transform="translate(-21 -18) scale(.5)" fill="#fff"/>
+  </g>
+  <g transform="translate(387 59)">
+    <circle r="39" fill="#fff4d5"/>
+    <use href="#star" transform="translate(-3 3) scale(2.65)" fill="#e8bc69"/>
+    <use href="#star" transform="translate(18 -16) scale(1.05)" fill="#cf9c4e"/>
+    <use href="#star" transform="translate(-19 -15) scale(.75)" fill="#fff"/>
+    <circle cx="20" cy="16" r="2.5" fill="#e8bc69"/>
+  </g>
+  <g transform="translate(494 66)">
+    <circle r="39" fill="#e9e8fb"/>
+    <path d="M3-25 A17 17 0 1 0 15 1 A17 17 0 0 1 3-25Z" fill="#b9a3e3"/>
+    <path d="M-24 15 Q-16 9-8 15 T8 15 T24 15 M-15 23 Q-8 18 0 23 T15 23" fill="none" stroke="#89afce" stroke-width="3" stroke-linecap="round"/>
+    <use href="#star" transform="translate(16 -15) scale(.65)" fill="#fff"/>
+  </g>
+  <g fill="#b9a3e3">
+    <use href="#star" x="118" y="82"/>
+    <use href="#star" x="333" y="34"/>
+  </g>
+  <g fill="#e87fa6">
+    <use href="#star" x="227" y="42"/>
+    <use href="#star" x="441" y="85"/>
+  </g>
+</svg>
