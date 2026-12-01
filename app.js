@@ -1213,33 +1213,134 @@
     var m = String(item).match(/→([木火土金水])/) || String(item).match(/（([木火土金水])局/);
     return m ? m[1] : '';
   }
-  function timingCard(kind, elem, pillars, periodLabel) {
-    var who = pillars.length ? pillars.map(function (label) { return label + '柱'; }).join('・') : 'あなた';
-    var relName = REL_NAMES[kind] || kind;
-    var elemBit = elem ? elemPhrase(elem, true) + 'がめぐりやすい時期。' : '新しい流れが生まれやすい時期。';
-    var body = periodLabel + 'が、' + who + 'と結びつき（' + relName + '）、' + elemBit;
+  function timingCard(kind, elem, pillars, periodTitle, names) {
+    var elemNatures = {
+      木: '木の気は、伸びる力・やさしさの気です。木が空に向かって枝を伸ばすように、この気がめぐる時期は、新しいことに向かって少しずつ育っていく力が働きます。ただ、あれもこれもと枝を広げすぎて、どれも中途半端になりやすいときでもあります。',
+      火: '火の気は、情熱・明るさの気です。火が灯りをともして周りを照らすように、この気がめぐる時期は、自分の関心や熱意が人に伝わり、場が明るく動き出す力が働きます。ただ、気持ちが先に走って、まわりとのペースがずれやすいときでもあります。',
+      土: '土の気は、安定・めんどう見の気です。土が作物を支えて育てるように、この気がめぐる時期は、足もとを固めて、続けたいことを根づかせていく力が働きます。ただ、慣れたやり方にとどまって、新しい動きを後回しにしやすいときでもあります。',
+      金: '金の気は、決断力・けじめの気です。金属が不要な部分を削って形を整えるように、この気がめぐる時期は、必要なものを見きわめて、区切りをつけていく力が働きます。ただ、きっぱり決めようとするあまり、気持ちが張りつめやすいときでもあります。',
+      水: '水の気は、落ち着き・柔軟さ・知恵の気です。水が器に合わせて形を変えるように、この気がめぐる時期は、状況の変化に合わせて考え方を変えていく力が働きます。ただ、ひとりで考えていると、同じ考えをぐるぐる回してしまいやすいときでもあります。'
+    };
     var elemActions = {
-      木: '気になっていたことを一つ選び、入門の本を開いてみましょう。',
-      火: '一緒に取り組む人に、自分が面白いと思った点を一つ伝えてみてください。',
-      土: '続けたい予定を一つ選び、曜日と時間を決めておきましょう。',
-      金: '抱えている用事を並べ、先に終えるものを一つ決めてみてください。',
-      水: '状況が変わったら、詳しい人に話を聞いて次の手を考えてみましょう。'
+      木: '気になっていたことを一つ選び、入門の本を開いてみましょう。入り口がはっきりすると、伸ばしたい方向が見えてきて、無理のない一歩を続けやすくなります。',
+      火: '一緒に取り組む人に、自分が面白いと思った点を一つ伝えてみてください。熱意が言葉になって届くと、相手も同じ景色を思い描きやすくなり、協力の輪が自然に広がっていきます。',
+      土: '続けたい予定を一つ選び、曜日と時間を決めておきましょう。迷う場面が減って、その予定が暮らしのリズムに根づき、安心して積み重ねていけるようになります。',
+      金: '抱えている用事を並べ、先に終えるものを一つ決めてみてください。優先順位がはっきりすると、気持ちの重さがほどけて、次に進む力がわいてきます。',
+      水: '状況が変わったら、詳しい人に話を聞いて、次の手を考えてみましょう。外からの知恵が入ると、自分の考えだけでは見えなかった選び方が見えてきて、次の一手が決めやすくなります。'
+    };
+    var elemHealth = {
+      木: '木の気は、講義では肝や目とつながると言われます。怒りの気持ちが強まると肝に響くと伝えられるので、イライラを感じたら深呼吸をして目を休めるなど、気持ちを整えて体をいたわることで、健康を増進させることに向く時期です。',
+      火: '火の気は、講義では心や舌とつながると言われます。喜びすぎたり大声で笑いすぎたりすると心に響くと伝えられるので、楽しいときほど少し落ち着く時間をとり、温かいものをゆっくり味わうなど、健康を増進させることに向く時期です。',
+      土: '土の気は、講義では脾や胃、口とつながると言われます。物思いにふけりすぎると脾や胃に響くと伝えられるので、考えごとを紙に書き出して頭を休め、食事をゆっくり味わうなど、健康を増進させることに向く時期です。',
+      金: '金の気は、講義では肺や鼻とつながると言われます。憂いや悲しみが重なると肺に響くと伝えられるので、気持ちが沈むときは外の空気を吸って深呼吸するなど、心と体を軽くして、健康を増進させることに向く時期です。',
+      水: '水の気は、講義では腎や耳とつながると言われます。恐れや驚きが腎に響くと伝えられるので、驚いたり慌てたりしやすい時期だからこそ、夜はゆっくり休んで体をいたわるなど、健康を増進させることに向く時期です。'
     };
     var relActions = {
-      kangou: 'それぞれの案から良いところを一つずつ選び、小さな試作品にしてみましょう。',
-      shigou: '一緒に過ごす人と、次に会う日や時間を相談してみてください。',
-      hankai: '共通の関心がある人に、おすすめを一つ聞いてみましょう。',
-      sankyoku: '一緒に進めたいことを一つ選び、それぞれの役割を話してみましょう。',
-      chuu: '予定がぶつかったら、先に動かせる日時を一つずつ出してみてください。',
-      kei: '譲りにくいことがあれば、大切にしたい理由を一行書いてみましょう。',
-      gai: '話がかみ合わないと感じたら、相手の意図を一度聞き返してみてください。',
-      ha: '続けづらくなった手順を一つ選び、次に試すやり方を考えてみましょう。',
-      tensen: '予定を変える前に、今週中にすませておきたい用事を一つ確認しましょう。'
+      kangou: 'それぞれの案から良いところを一つずつ選び、小さな試作品にしてみましょう。形にして見比べると、合わさったときの良さが分かり、無理のない形で進めやすくなります。',
+      shigou: '一緒に過ごす人と、次に会う日や時間を相談してみてください。先の約束があると、お互いの安心感が増して、ゆっくり関係を深めていきやすくなります。',
+      hankai: '共通の関心がある人に、おすすめを一つ聞いてみましょう。同じ方向を向く人の経験にふれると、自分ひとりでは出会えなかった選択肢が増えて、動き出しやすくなります。',
+      sankyoku: '一緒に進めたいことを一つ選び、それぞれの役割を話してみましょう。得意なことを持ち寄ると、力が重なって、ひとりでは難しいことも形にしやすくなります。',
+      chuu: '予定がぶつかったら、先に動かせる日時を一つずつ出してみてください。動かせる余地が見えると、変化を落ち着いて受けとめられて、新しい段取りに切りかえやすくなります。',
+      kei: '譲りにくいことがあれば、大切にしたい理由を一行書いてみましょう。自分の本音が言葉になると、どこまで譲れるかが見えてきて、気持ちの折り合いをつけやすくなります。',
+      gai: '話がかみ合わないと感じたら、相手の意図を一度聞き返してみてください。気持ちを確かめ合うと、小さなずれが早めにほぐれて、安心して話せる関係に近づきます。',
+      ha: '続けづらくなった手順を一つ選び、次に試すやり方を考えてみましょう。やり方を見直すと、今の自分に合った形に組み替わり、また気楽に続けられるようになります。',
+      tensen: '予定を変える前に、今週中にすませておきたい用事を一つ確認しましょう。足もとが整うと、変化の波が来ても慌てずにすみ、新しい流れへ落ち着いて踏み出せます。'
     };
-    var live = elemActions[elem] || relActions[kind];
-    return '<article class="rel-card"><p>' + esc(body) + '</p><p class="ikashi"><b>過ごし方：</b>' + esc(live) + '</p></article>';
+    var bodyTemplates = {
+      kangou: '{時期}の{期間の干}（{期間の干読み}）は、あなたの{柱}の{相手の干}（{相手の干読み}）と手をつなぎます（干合）。干合とは、相性のよい二つの天の気（十干）が結びつくことで、結びつくと二つが混ざり合い、{五行}の気が生まれます。{気の働き}',
+      shigou: '{時期}の{期間の支}（{期間の支読み}）は、あなたの{柱}の{相手の支}（{相手の支読み}）と手をつなぎます（支合）。支合とは、相性のよい二つの地の気（十二支）が寄り添う組み合わせで、寄り添うと二つが混ざり合い、{五行}の気が生まれます。{気の働き}',
+      hankai: '{時期}の{期間の支}（{期間の支読み}）は、あなたの{柱}の{相手の支}（{相手の支読み}）と気をそろえます（半会）。半会とは、三つそろうと一つの方向にまとまる十二支のうち、二つが先にそろった形です。{合の支}の二つがそろうと、{五行}の方向へ気が集まっていきます。{気の働き}',
+      sankyoku: '{時期}の{期間の支}（{期間の支読み}）が、あなたの{柱}の{相手の支}（{相手の支読み}）とそろい、{三支}の三つの気が集まります（三合局）。三合局とは、同じ方向に向かう三つの十二支がそろって、一つにまとまる形です。三つの気が一つにまとまると、{五行}の気が大きくひとかたまりになってめぐります。{気の働き}',
+      chuu: '{時期}の{期間の支}（{期間の支読み}）は、あなたの{柱}の{相手の支}（{相手の支読み}）と向かい合います（冲）。冲とは、正反対の位置にある二つの十二支が向かい合う形です。向かい合う二つの気は、おたがいを刺激し合うので、動きや変化が生まれやすくなります。じっとしていたものが動き出す時期なので、今の暮らしを見直して、新しい形を選ぶきっかけとして受けとめてみましょう。',
+      kei: '{時期}の{期間の支}（{期間の支読み}）は、あなたの{柱}の{相手の支}（{相手の支読み}）と「刑」（けい）という形になります。刑とは、十二支どうしの組み合わせの一つで、こだわりとこだわりがぶつかり合う形のことです。どちらも自分にとって大事なものなので、心の中で引っぱり合いが起きやすくなります。それは、本当に大切にしたいことを見つめ直すきっかけにもなります。',
+      gai: '{時期}の{期間の支}（{期間の支読み}）は、あなたの{柱}の{相手の支}（{相手の支読み}）と「害」（がい）という形になります。害とは、十二支どうしの組み合わせの一つで、気持ちが少しずれて伝わりやすい形のことです。悪気がなくても、受けとり方に差が出やすくなります。だからこそ、お互いの思いを確かめ合って、理解を深めるきっかけにできる時期です。',
+      ha: '{時期}の{期間の支}（{期間の支読み}）は、あなたの{柱}の{相手の支}（{相手の支読み}）と「破」（は）という形になります。破とは、十二支どうしの組み合わせの一つで、今の形がいったんくずれて、新しい形に組み替わる形のことです。慣れたやり方が合わなくなってきたと感じたら、それは次の形へ進む準備が整ってきたしるしです。',
+      tensen: '{時期}の{期間の干支}は、あなたの{柱}の{相手の干支}と、天（干）でも地（支）でも向かい合います（天戦地冲）。天は十干、地は十二支のことで、天戦地冲とは、その両方が向かい合う形です。上も下も同時に動くので、変化の波が大きめにめぐる時期です。大きく動くぶん、暮らしや考え方を一度整え直して、新しい流れに乗り換えるきっかけになります。'
+    };
+    var pillarLabels = pillars.map(function (label) { return label + '柱'; }).join('・');
+    var values = {
+      時期: names.short || periodTitle,
+      期間の干: names.pStem,
+      期間の干読み: yomiOf(names.pStem),
+      相手の干: names.nStem,
+      相手の干読み: yomiOf(names.nStem),
+      期間の支: names.pBranch,
+      期間の支読み: yomiOf(names.pBranch),
+      相手の支: names.nBranch,
+      相手の支読み: names.nBranch.split('・').map(yomiOf).join('・'),
+      柱: pillarLabels || '命式',
+      五行: elem,
+      気の働き: elemNatures[elem] || '',
+      合の支: names.gou,
+      三支: names.san,
+      期間の干支: names.pKanshi,
+      相手の干支: names.nKanshi
+    };
+    var body = (bodyTemplates[kind] || '{本文}').replace(/\{([^{}]+)\}/g, function (placeholder, key) {
+      if (key === '五行' || key === '気の働き') return values[key];
+      return values[key] || placeholder;
+    });
+    if (/[{}]|undefined/.test(body)) {
+      var who = pillarLabels || 'あなた';
+      var relName = REL_NAMES[kind];
+      body = periodTitle + 'が、' + who + 'と結びつき（' + relName + '）、' +
+        (elem ? elemPhrase(elem, true) + 'がめぐりやすい時期。' : '新しい流れが生まれやすい時期。');
+    }
+    var live = elem && elemActions[elem] ? elemActions[elem] + (elemHealth[elem] || '') : relActions[kind] || '';
+    return '<article class="rel-card"><p>' + esc(body) + '</p>' +
+      (live ? '<p class="ikashi"><b>過ごし方：</b>' + esc(live) + '</p>' : '') + '</article>';
   }
   function luckRelHtml(r, label, star, periodTitle) {
+    function buildNames(k, items, r, label, star, periodTitle) {
+      var short = periodTitle.match(/^(今年|今月|この10年)/);
+      var names = {
+        short: short ? short[0] : periodTitle,
+        pStem: '', nStem: '', pBranch: '', nBranch: '',
+        pKanshi: '', nKanshi: '', gou: '', san: ''
+      };
+      var item = items[0] || '';
+      var match;
+      if (k === 'kangou') {
+        match = item.match(/（(.)(.)→/);
+        if (match) {
+          names.nStem = match[1];
+          names.pStem = match[2];
+        }
+      } else if (k === 'shigou' || k === 'chuu') {
+        match = item.match(/（(.)(.)(?:→[木火土金水])?）/);
+        if (match) {
+          names.nBranch = match[1];
+          names.pBranch = match[2];
+        }
+      } else if (k === 'kei' || k === 'gai' || k === 'ha') {
+        var natal = item.match(/^(.)\(/);
+        var period = item.match(/－(.)\(/);
+        if (natal) names.nBranch = natal[1];
+        if (period) names.pBranch = period[1];
+      } else if (k === 'tensen') {
+        match = item.match(/（(.+?)・(.+?)）/);
+        if (match) {
+          names.nKanshi = match[1];
+          names.pKanshi = match[2];
+        }
+      } else if (k === 'hankai' || k === 'sankyoku') {
+        var count = k === 'hankai' ? 2 : 3;
+        var branches = item.split('（')[0].split('');
+        if (branches.length === count) {
+          names.pBranch = S.kanshi(star.idx)[1];
+          var natalBranches = branches.slice();
+          var periodIndex = natalBranches.indexOf(names.pBranch);
+          if (periodIndex >= 0) {
+            natalBranches.splice(periodIndex, 1);
+            names.nBranch = natalBranches.join('・');
+          }
+          if (k === 'hankai') names.gou = branches.join('・');
+          else names.san = branches.join('・');
+        }
+      }
+      return names;
+    }
+
     var rel = periodRelMap(r, label, star);
     var soft = ['kangou', 'shigou', 'hankai', 'sankyoku'];
     var h = '';
@@ -1250,15 +1351,25 @@
       var byElement = new Map();
       (rel[k] || []).forEach(function (item) {
         var elem = relElemOf(item);
-        if (!byElement.has(elem)) byElement.set(elem, []);
-        var pillars = byElement.get(elem);
+        if (!byElement.has(elem)) byElement.set(elem, { pillars: [], items: [] });
+        var group = byElement.get(elem);
+        group.items.push(item);
         var labels = parsePairLabels(item) || [];
         labels.forEach(function (name) {
-          if (name !== label && pillars.indexOf(name) < 0) pillars.push(name);
+          if (name !== label && group.pillars.indexOf(name) < 0) group.pillars.push(name);
         });
       });
-      byElement.forEach(function (pillars, elem) {
-        h += timingCard(k, elem, pillars, periodTitle);
+      byElement.forEach(function (group, elem) {
+        var names = buildNames(k, group.items, r, label, star, periodTitle);
+        var pillars = group.pillars;
+        var branches = names.gou || names.san;
+        if (!pillars.length && branches) {
+          var matchingBranches = branches.split('・');
+          pillars = S.natalItems(r).filter(function (item) {
+            return matchingBranches.indexOf(S.kanshi(item.idx)[1]) >= 0;
+          }).map(function (item) { return item.label; });
+        }
+        h += timingCard(k, elem, pillars, periodTitle, names);
       });
     });
     return h;
