@@ -1055,6 +1055,7 @@
     h += illustImg(mon.stemStar);
     h += parasHtml(tsuText(mon.stemStar));
     h += '<h3>社会で育てていく持ち味（' + ty('格局') + '：' + tyWrap(r.kakkyoku) + '）</h3>';
+    h += illustImg(r.genmei);
     h += '<p>仕事や人と関わるとき、あなたの持ち味はこんなふうに生きてきます。</p>';
     h += parasHtml(tsuKaku(r.genmei));
     if (mon.juniun) {
