@@ -14,6 +14,8 @@
 
   var deferredPrompt = null;
   var SITE_URL = 'https://shichu-techo.com/';
+  var SHARE_URL = SITE_URL + '?openExternalBrowser=1';
+  var BROWSER_NOTICE_KEY = 'a2hs-browser-notice-dismissed';
 
   window.addEventListener('beforeinstallprompt', function (event) {
     event.preventDefault();
@@ -47,7 +49,14 @@
     '.a2hs-modal--share{text-align:center;max-height:100%;overflow:auto;box-sizing:border-box}',
     '.a2hs-qr{display:block;width:240px;max-width:100%;height:auto;margin:0 auto}',
     '.a2hs-modal .a2hs-url{font-size:1.3rem;font-weight:bold;overflow-wrap:anywhere}',
-    '.a2hs-close{display:block;margin:14px auto 0;font:inherit;font-size:.9rem;font-weight:bold;color:#a0708c;background:#fff;border:2px solid #f3d6e2;border-radius:999px;padding:6px 22px;cursor:pointer}'
+    '.a2hs-close{display:block;margin:14px auto 0;font:inherit;font-size:.9rem;font-weight:bold;color:#a0708c;background:#fff;border:2px solid #f3d6e2;border-radius:999px;padding:6px 22px;cursor:pointer}',
+    '.a2hs-browser-notice{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom, 0px));z-index:40;box-sizing:border-box;max-width:640px;max-height:50vh;overflow:auto;margin:0 auto;padding:12px 14px;background:#fff7fa;border:1.5px solid #e7dff0;border-radius:20px;box-shadow:0 8px 28px rgba(185,163,227,.28);color:#4a3b47;line-height:1.6}',
+    '.a2hs-browser-notice h2{margin:0 0 4px;font-size:1rem;color:#7a4a66}',
+    '.a2hs-browser-notice p{margin:0 0 8px;font-size:.86rem}',
+    '.a2hs-browser-notice .a2hs-button,.a2hs-browser-notice .a2hs-close{margin:0;padding:6px 16px}',
+    '.a2hs-browser-notice input{box-sizing:border-box;width:100%;margin-top:8px;font:inherit;font-size:16px}',
+    '.a2hs-browser-notice [role=status]:empty{display:none}',
+    '@media print{.a2hs-browser-space{display:none}}'
   ].join('\n');
 
   var SHARE_ICON = '<svg class="a2hs-share" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c45a86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>';
@@ -89,7 +98,7 @@
       var copyTimer;
       copyButton.addEventListener('click', async function () {
         try {
-          await navigator.clipboard.writeText(SITE_URL);
+          await navigator.clipboard.writeText(SHARE_URL);
           copyButton.textContent = 'コピーしました';
           clearTimeout(copyTimer);
           copyTimer = setTimeout(function () {
@@ -97,7 +106,7 @@
           }, 2000);
         } catch (error) {
           var urlText = overlay.querySelector('.a2hs-url');
-          urlText.textContent = SITE_URL;
+          urlText.textContent = SHARE_URL;
           var range = document.createRange();
           range.selectNodeContents(urlText);
           var selection = window.getSelection();
@@ -111,14 +120,93 @@
     return overlay;
   }
 
+  function showBrowserNotice() {
+    var ua = navigator.userAgent || '';
+    var instructions;
+    if (ua.indexOf('Line/') !== -1) {
+      if (/iPhone|iPad/i.test(ua)) {
+        instructions = '右下の『…』を押して『Safariで開く』→ 共有ボタンから『ホーム画面に追加』';
+      } else if (/Android/i.test(ua)) {
+        instructions = '下のメニューから『デフォルトのブラウザで開く』→ Chromeの『︙』から『ホーム画面に追加』';
+      } else {
+        instructions = 'メニューから外部ブラウザで開き、開いたブラウザで『ホーム画面に追加』';
+      }
+    } else if (ua.indexOf('Instagram') !== -1) {
+      instructions = '右上の『…』を押して『外部ブラウザで開く』→ 開いたブラウザで『ホーム画面に追加』';
+    } else {
+      return;
+    }
+
+    try {
+      if (window.sessionStorage.getItem(BROWSER_NOTICE_KEY)) return;
+    } catch (error) { /* ストレージが制限されていても案内を表示します */ }
+
+    var space = document.createElement('div');
+    space.className = 'a2hs-browser-space';
+    space.innerHTML = '<aside class="a2hs-browser-notice" aria-labelledby="a2hs-browser-title">'
+      + '<h2 id="a2hs-browser-title">ホーム画面に登録するには、ブラウザで開き直してね</h2>'
+      + '<p>' + instructions + '</p><div class="a2hs-actions">'
+      + '<button type="button" class="a2hs-button">URLをコピー</button>'
+      + '<button type="button" class="a2hs-close">閉じる</button></div>'
+      + '<input type="text" aria-label="サイトURL" readonly hidden>'
+      + '<p role="status"></p></aside>';
+    document.body.appendChild(space);
+
+    var notice = space.querySelector('aside');
+    var url = notice.querySelector('input');
+    var status = notice.querySelector('[role=status]');
+    url.value = SITE_URL;
+
+    function updateSpace() {
+      var bottom = parseFloat(window.getComputedStyle(notice).bottom) || 0;
+      space.style.height = (notice.offsetHeight + bottom + 8) + 'px';
+    }
+    var observer;
+    if (typeof window.ResizeObserver === 'function') {
+      observer = new window.ResizeObserver(updateSpace);
+      observer.observe(notice);
+    }
+    window.addEventListener('resize', updateSpace);
+    updateSpace();
+
+    notice.querySelector('.a2hs-button').addEventListener('click', async function () {
+      try {
+        await navigator.clipboard.writeText(SITE_URL);
+        url.hidden = true;
+        status.textContent = 'コピーしました';
+      } catch (error) {
+        url.hidden = false;
+        url.focus();
+        url.select();
+        url.setSelectionRange(0, url.value.length);
+        var copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (copyError) { /* 選択済みのURLを手動でコピーできます */ }
+        status.textContent = copied ? 'コピーしました' : '選択したURLをコピーしてね';
+      }
+      updateSpace();
+    });
+    notice.querySelector('.a2hs-close').addEventListener('click', function () {
+      try {
+        window.sessionStorage.setItem(BROWSER_NOTICE_KEY, '1');
+      } catch (error) { /* ストレージが制限されていても閉じます */ }
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', updateSpace);
+      space.remove();
+    });
+  }
+
   function init() {
     var style = document.createElement('style');
     style.textContent = CSS;
     document.head.appendChild(style);
 
+    var standalone = isStandalone();
+    if (!standalone) showBrowserNotice();
+
     var banners = document.querySelectorAll('.a2hs-banner');
     if (!banners.length) return;
-    var standalone = isStandalone();
     var installModal = null;
     var shareModal = null;
     function showShareModal() {
@@ -128,7 +216,7 @@
 
     function shareSite() {
       if (typeof navigator.share === 'function') {
-        navigator.share({ title: document.title, url: SITE_URL }).catch(function (error) {
+        navigator.share({ title: document.title, url: SHARE_URL }).catch(function (error) {
           if (error.name !== 'AbortError') showShareModal();
         });
       } else {
