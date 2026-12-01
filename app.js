@@ -643,12 +643,16 @@
     G.nodes.forEach(function (p, i) {
       var mk = marks[p.e];
       s += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r + '" fill="' + (p.n ? GCOL[p.e] : '#fff') + '" stroke="' + GCOL[p.e] + '" stroke-width="2"' + (p.n ? '' : ' stroke-dasharray="3 3"') + '/>';
-      var fs = Math.max(13, Math.round(p.r * 0.7));
-      var ty = p.n ? p.y - Math.min(5, p.r * 0.15) : p.y;
-      s += '<text x="' + p.x.toFixed(1) + '" y="' + (ty + fs * 0.36).toFixed(1) + '" text-anchor="middle" font-size="' + fs + '" font-weight="bold" fill="#4a3b47">' + p.e + '</text>';
+      var groupSize = Math.max(9, Math.floor(p.r * 0.6));
+      var elemSize = Math.max(6, Math.round(p.r * 0.35));
+      var x = p.x.toFixed(1);
+      var groupY = p.y - p.r * (p.n ? 0.12 : 0.04);
+      var elemY = p.y + p.r * (p.n ? 0.37 : 0.5);
+      s += '<text x="' + x + '" y="' + groupY.toFixed(1) + '" text-anchor="middle" font-size="' + groupSize + '" font-weight="bold" fill="#4a3b47">' + esc(grp[p.e]) + '</text>';
+      s += '<text x="' + x + '" y="' + elemY.toFixed(1) + '" text-anchor="middle" font-size="' + elemSize + '" fill="#4a3b47">（' + p.e + '）</text>';
       if (p.n) {
         var gap = Math.min(7, (p.r * 1.4) / Math.max(p.n, 1));
-        var x0 = p.x - (gap * (p.n - 1)) / 2, dy = p.y + Math.max(7, p.r * 0.38);
+        var x0 = p.x - (gap * (p.n - 1)) / 2, dy = p.y + p.r * 0.6;
         for (var k = 0; k < p.n; k++) s += '<circle cx="' + (x0 + gap * k).toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="2.3" fill="#4a3b47"/>';
       }
       var placed = mk ? placeMarks(p, [
@@ -662,8 +666,6 @@
         var xy = markPos(p, it.deg);
         s += markSvg(xy[0], xy[1], it.kind, it.color);
       });
-      var gl = inwardXY(p, p.r + 12);
-      s += '<text x="' + gl[0] + '" y="' + (gl[1] + 4) + '" text-anchor="middle" font-size="11" fill="#8a6aa8">' + esc(gogyoGroupLabel(r.groups, grp[p.e])) + '</text>';
       if (p.day) s += dayTag(p, who);
     });
     return s + '</svg>';
@@ -1292,15 +1294,25 @@
   }
 
   function gogyoAdjustmentHtml(groups, levels) {
+    var starsByGroup = {
+      '比劫': ['比肩', '劫財'],
+      '食傷': ['食神', '傷官'],
+      '財星': ['偏財', '正財'],
+      '官星': ['偏官', '正官'],
+      '印星': ['偏印', '印綬']
+    };
     var items = Object.keys(levels).map(function (group) {
       var level = levels[group];
       return {
+        stars: starsByGroup[group],
         title: gogyoGroupLabel(groups, group) + 'の力を' + (level === 'support' ? '補う' : '整える'),
         advice: T.individualGogyoAdvice(groups, group, level)
       };
     });
     var body = items.map(function (item) {
-      return '<p><strong>' + esc(item.title) + '</strong><br>' + esc(item.advice) + '</p>';
+      var figures = item.stars.map(function (star) { return illustImg(star); }).join('');
+      return '<div><div class="gogyo-adjustment-stars">' + figures + '</div>' +
+        '<p><strong>' + esc(item.title) + '</strong><br>' + esc(item.advice) + '</p></div>';
     }).join('') || '<p>' + esc(T.individualGogyoGuide.natalBalanced) + '</p>';
     return '<div id="individual-gogyo-adjustment"><h3>五行の整え方</h3>' + body + '</div>';
   }
