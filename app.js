@@ -643,12 +643,16 @@
     G.nodes.forEach(function (p, i) {
       var mk = marks[p.e];
       s += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r + '" fill="' + (p.n ? GCOL[p.e] : '#fff') + '" stroke="' + GCOL[p.e] + '" stroke-width="2"' + (p.n ? '' : ' stroke-dasharray="3 3"') + '/>';
-      var fs = Math.max(13, Math.round(p.r * 0.7));
-      var ty = p.n ? p.y - Math.min(5, p.r * 0.15) : p.y;
-      s += '<text x="' + p.x.toFixed(1) + '" y="' + (ty + fs * 0.36).toFixed(1) + '" text-anchor="middle" font-size="' + fs + '" font-weight="bold" fill="#4a3b47">' + p.e + '</text>';
+      var groupSize = Math.max(9, Math.floor(p.r * 0.6));
+      var elemSize = Math.max(6, Math.round(p.r * 0.35));
+      var x = p.x.toFixed(1);
+      var groupY = p.y - p.r * (p.n ? 0.12 : 0.04);
+      var elemY = p.y + p.r * (p.n ? 0.37 : 0.5);
+      s += '<text x="' + x + '" y="' + groupY.toFixed(1) + '" text-anchor="middle" font-size="' + groupSize + '" font-weight="bold" fill="#4a3b47">' + esc(grp[p.e]) + '</text>';
+      s += '<text x="' + x + '" y="' + elemY.toFixed(1) + '" text-anchor="middle" font-size="' + elemSize + '" fill="#4a3b47">（' + p.e + '）</text>';
       if (p.n) {
         var gap = Math.min(7, (p.r * 1.4) / Math.max(p.n, 1));
-        var x0 = p.x - (gap * (p.n - 1)) / 2, dy = p.y + Math.max(7, p.r * 0.38);
+        var x0 = p.x - (gap * (p.n - 1)) / 2, dy = p.y + p.r * 0.6;
         for (var k = 0; k < p.n; k++) s += '<circle cx="' + (x0 + gap * k).toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="2.3" fill="#4a3b47"/>';
       }
       var placed = mk ? placeMarks(p, [
@@ -662,8 +666,6 @@
         var xy = markPos(p, it.deg);
         s += markSvg(xy[0], xy[1], it.kind, it.color);
       });
-      var gl = inwardXY(p, p.r + 12);
-      s += '<text x="' + gl[0] + '" y="' + (gl[1] + 4) + '" text-anchor="middle" font-size="11" fill="#8a6aa8">' + esc(gogyoGroupLabel(r.groups, grp[p.e])) + '</text>';
       if (p.day) s += dayTag(p, who);
     });
     return s + '</svg>';
@@ -683,6 +685,26 @@
   }
 
   var REL_NAMES = { kangou: '干合', shigou: '支合', hankai: '半会', sankyoku: '三合局', chuu: '冲', tensen: '天戦地冲', kei: '刑', gai: '害', ha: '破' };
+  // 組み合わせカード完成版（2026-12-01）の差し込み言葉
+  var COMBO_PILLAR = {
+    '日': { full: '日柱（あなた自身とパートナー）', field: 'あなた自身やパートナーとのこと' },
+    '月': { full: '月柱（仕事・社会）', field: '仕事や社会での役割' },
+    '年': { full: '年柱（ご先祖から受け継いだもの）', field: '家のことや受け継いだもの' },
+    '時': { full: '時柱（子どもと晩年）', field: '子どもやこれから先のこと' }
+  };
+  var KA_NATURE = {
+    木: '人を思いやるやさしさと、物事をすくすく伸ばしていく力',
+    火: 'まわりを明るくする朗らかさと、礼儀正しさ、頭の回転の速さ',
+    土: '誠実さと、こつこつ積み上げたものを実らせる力',
+    金: '変えるべきものを思い切って変える決断力と、筋を通す勇気',
+    水: '深く考える知恵と、まわりをうるおすやわらかさ'
+  };
+  var KYOKU_NATURE = {
+    水: '深い知恵と、目に見えないものを感じとる感性',
+    木: '自分もまわりの人も伸ばしていく、育てる力',
+    火: '人を惹きつける華やかさと、芸術的なセンス',
+    金: 'お金や成果を、しっかり形にして残す力'
+  };
   function rolePhrase(lab) {
     var r = T.pillarRole && T.pillarRole[lab];
     if (!r) return lab;
@@ -1053,6 +1075,7 @@
     h += illustImg(mon.stemStar);
     h += parasHtml(tsuText(mon.stemStar));
     h += '<h3>社会で育てていく持ち味（' + ty('格局') + '：' + tyWrap(r.kakkyoku) + '）</h3>';
+    h += illustImg(r.genmei);
     h += '<p>仕事や人と関わるとき、あなたの持ち味はこんなふうに生きてきます。</p>';
     h += parasHtml(tsuKaku(r.genmei));
     if (mon.juniun) {
@@ -1211,33 +1234,195 @@
     var m = String(item).match(/→([木火土金水])/) || String(item).match(/（([木火土金水])局/);
     return m ? m[1] : '';
   }
-  function timingCard(kind, elem, pillars, periodLabel) {
-    var who = pillars.length ? pillars.map(function (label) { return label + '柱'; }).join('・') : 'あなた';
-    var relName = REL_NAMES[kind] || kind;
-    var elemBit = elem ? elemPhrase(elem, true) + 'がめぐりやすい時期。' : '新しい流れが生まれやすい時期。';
-    var body = periodLabel + 'が、' + who + 'と結びつき（' + relName + '）、' + elemBit;
+  function timingCard(kind, elem, pillars, periodTitle, names, balance) {
+    // 組み合わせカード完成版（2026-12-01）：合の4種は完成版の見出し・本文・過ごし方で出す
+    if (['kangou', 'shigou', 'hankai', 'sankyoku'].indexOf(kind) >= 0) {
+      var period = names.short || periodTitle;
+      var fulls = pillars.map(function (l) { return (COMBO_PILLAR[l] || {}).full || (l + '柱'); });
+      var fields = pillars.map(function (l) { return (COMBO_PILLAR[l] || {}).field || ''; });
+      var elemActionsFinal = {
+        木: '人にやさしくできる余裕が生まれ、始めたことがすくすく伸びていく時期です。習い始めたことや、育てたいと思っていたことに、少しずつ手をかけてみてください。ひとつのやり方にこだわりすぎず、ほかの考え方を取り入れる余白を残しておくと、伸びが長く続きます。',
+        火: '気持ちが明るく上向き、頭の回転も冴える時期です。人前に出る役目や、自分の考えを話す場面を引き受けると、礼儀正しさと明るさが好印象につながります。勢いで決めたくなったら、ひと晩おいてから動くと、さらに良い流れに乗れます。',
+        土: '種をまき、育て、刈り入れる、土台づくりの時期です。毎日の習慣や貯金など、地道に続けてきたことが、目に見える形で実りはじめます。腰が重くなりすぎないよう、月に一度は新しいことをひとつ試すくらいが、ちょうどいいバランスです。',
+        金: '変えるべきものを、思い切って変えられる時期です。迷っていた片づけや手放し、筋を通したい場面での決断に、勇気がわいてきます。言葉が鋭くなりやすいので、伝える前にひと呼吸おくと、その決断力がそのまま信頼になります。',
+        水: '知恵がわき、学びや考えごとが深まる時期です。本を読む、資格の勉強をするなど、頭を使うことにたっぷり時間をかけると、思わぬアイデアにつながります。気持ちが揺れやすいと感じたら、まずは眠る時間や食事など、生活のリズムを整えるところから。'
+      };
+      var relActionsFinal = {
+        kangou: '心の向きが、すっと定まりやすい時期です。迷っていたことに、自分なりの答えを出してみてください。',
+        shigou: '住まいやお金、体のことなど、暮らしの具体的なことが動きやすい時期です。気になっていた片づけや家計の見直しに手をつけるのに向いています。',
+        hankai: '足りなかったものを、人とのご縁や新しい誘いが運んでくる時期です。いつもなら見送る集まりにも一度顔を出すと、思わぬ発見があります。',
+        sankyoku: 'これまでの積み重ねが、ひとつの実を結びやすい時期です。結果が出たら、次に何を伸ばしたいかも考えておくと、良い勢いが続きます。'
+      };
+      var headF = '', bodyF = '', actF = '';
+      if (!elem || !KA_NATURE[elem]) {
+        bodyF = periodTitle + 'が、' + (pillars.map(function (l) { return l + '柱'; }).join('・') || '命式') + 'と結びつき（' + REL_NAMES[kind] + '）、新しい流れが生まれやすい時期です。';
+        actF = relActionsFinal[kind] || '';
+      } else if (kind === 'kangou' || kind === 'shigou') {
+        var kanshiF = kind === 'kangou' ? names.pStem + '（' + yomiOf(names.pStem) + '）' : names.pBranch + '（' + yomiOf(names.pBranch) + '）';
+        var bashoF = kind === 'kangou' ? '心の向きをあらわす天干' : '暮らしをあらわす地支';
+        var arawareF = kind === 'kangou' ? '気持ちや考え方' : '住まいやお金、体調など、暮らしの具体的なところ';
+        headF = period + 'は、' + elem + 'の気がめぐってくる';
+        bodyF = period + 'めぐってくる' + kanshiF + 'が、' + fulls.join('・') + 'の' + bashoF + 'と' + REL_NAMES[kind] + 'し、' + elem + 'の気が生まれる時期です。この気が運んでくるのは、' + KA_NATURE[elem] + '。特に' + fields.join('・') + 'で、その力を使う場面が増えていきます。' + arawareF + 'に、うれしい変化を感じやすいでしょう。';
+        actF = elemActionsFinal[elem] || '';
+      } else if (kind === 'hankai') {
+        var trioH = ((S.SANGOU || []).filter(function (row) { return row[3] === elem; })[0] || []).slice(0, 3);
+        var presentH = String(names.gou || '').split('・');
+        var ketsuH = trioH.filter(function (b) { return presentH.indexOf(b) < 0; })[0] || '';
+        var ketsuHY = ketsuH ? ketsuH + '（' + yomiOf(ketsuH) + '）' : '';
+        headF = period + 'は、' + elem + '局の力を呼びこむ';
+        bodyF = period + 'めぐってくる' + names.pBranch + '（' + yomiOf(names.pBranch) + '）が、' + (fulls[0] || '') + 'の暮らしをあらわす地支と半会し、' + elem + '局をつくる3つの十二支のうち2つがそろう時期です。足りないもうひとつ（' + ketsuHY + '）を引き寄せようとする動きが起こるので、新しい出会いや誘いから、' + KYOKU_NATURE[elem] + 'が引き出されやすくなります。' + (fields[0] || '') + 'にかかわる誘いや相談が来たら、まずは話を聞いてみてください。';
+        actF = elemActionsFinal[elem] || '';
+      } else if (kind === 'sankyoku') {
+        headF = period + 'は、' + elem + '局の力がひとつにまとまる';
+        bodyF = period + 'めぐってくる' + names.pBranch + '（' + yomiOf(names.pBranch) + '）によって、' + fulls.join('と') + 'の暮らしをあらわす地支が、' + names.san + 'の三合局になり、' + elem + '局が完成する時期です。結びつきとしてはいちばん強く、' + KYOKU_NATURE[elem] + 'が大きくまとまって表に出てきます。' + fields.join('と') + 'で、これまで積み重ねてきたことがひとつの形になりやすいでしょう。いちばん大事にしたいことをひとつ決めて、そこに力を集めてください。';
+        actF = elemActionsFinal[elem] || '';
+      }
+      return '<article class="rel-card">' + (headF ? '<h5>' + esc(headF) + '</h5>' : '') + '<p>' + esc(bodyF) + '</p>' +
+        (actF ? '<p class="ikashi"><b>過ごし方：</b>' + esc(actF) + '</p>' : '') + '</article>';
+    }
+    var elemNatures = {
+      木: '木の気は、伸びる力・やさしさの気です。木が空に向かって枝を伸ばすように、この気がめぐる時期は、新しいことに向かって少しずつ育っていく力が働きます。関心の向くことがいくつも出てくるので、その中から育てたい一本を選んで根を張らせると、枝ぶりのよい木に育っていきます。',
+      火: '火の気は、情熱・明るさの気です。火が灯りをともして周りを照らすように、この気がめぐる時期は、自分の関心や熱意が人に伝わり、場が明るく動き出す力が働きます。気持ちが先に勢いよく動くぶん、まわりのペースを聞きながら進めると、その熱が一緒に取り組む力に変わっていきます。',
+      土: '土の気は、安定・めんどう見の気です。土が作物を支えて育てるように、この気がめぐる時期は、足もとを固めて、続けたいことを根づかせていく力が働きます。慣れたやり方という安定した土台があるので、そこに新しい取り組みを一つ足すと、土台ごと豊かに育っていきます。',
+      金: '金の気は、決断力・けじめの気です。金属が不要な部分を削って形を整えるように、この気がめぐる時期は、必要なものを見きわめて、区切りをつけていく力が働きます。きっぱり決める力が高まるので、決めたあとに一息ついて気持ちをゆるめる時間も添えると、すっきりした気分で次へ進めます。',
+      水: '水の気は、落ち着き・柔軟さ・知恵の気です。水が器に合わせて形を変えるように、この気がめぐる時期は、寄せては返す波のような状況の変化に合わせて考え方を変えていく力が働きます。じっくり考えを深められる時期なので、そこに外からの知恵を合わせると、視野が広がって、より良い選び方が見つかります。'
+    };
     var elemActions = {
-      木: '気になっていたことを一つ選び、入門の本を開いてみましょう。',
-      火: '一緒に取り組む人に、自分が面白いと思った点を一つ伝えてみてください。',
-      土: '続けたい予定を一つ選び、曜日と時間を決めておきましょう。',
-      金: '抱えている用事を並べ、先に終えるものを一つ決めてみてください。',
-      水: '状況が変わったら、詳しい人に話を聞いて次の手を考えてみましょう。'
+      木: '気になっていたことを一つ選び、入門の本を開いてみましょう。入り口がはっきりすると、伸ばしたい方向が見えてきて、無理のない一歩を続けやすくなります。',
+      火: '一緒に取り組む人に、自分が面白いと思った点を一つ伝えてみてください。熱意が言葉になって届くと、相手も同じ景色を思い描きやすくなり、協力の輪が自然に広がっていきます。',
+      土: '続けたい予定を一つ選び、曜日と時間を決めておきましょう。迷う場面が減って、その予定が暮らしのリズムに根づき、安心して積み重ねていけるようになります。',
+      金: '抱えている用事を並べ、先に終えるものを一つ決めてみてください。優先順位がはっきりすると、気持ちの重さがほどけて、次に進む力がわいてきます。',
+      水: '状況が変わったら、詳しい人に話を聞いて、次の手を考えてみましょう。外からの知恵が入ると、自分の考えだけでは見えなかった選び方が見えてきて、次の一手が決めやすくなります。'
     };
     var relActions = {
-      kangou: 'それぞれの案から良いところを一つずつ選び、小さな試作品にしてみましょう。',
-      shigou: '一緒に過ごす人と、次に会う日や時間を相談してみてください。',
-      hankai: '共通の関心がある人に、おすすめを一つ聞いてみましょう。',
-      sankyoku: '一緒に進めたいことを一つ選び、それぞれの役割を話してみましょう。',
-      chuu: '予定がぶつかったら、先に動かせる日時を一つずつ出してみてください。',
-      kei: '譲りにくいことがあれば、大切にしたい理由を一行書いてみましょう。',
-      gai: '話がかみ合わないと感じたら、相手の意図を一度聞き返してみてください。',
-      ha: '続けづらくなった手順を一つ選び、次に試すやり方を考えてみましょう。',
-      tensen: '予定を変える前に、今週中にすませておきたい用事を一つ確認しましょう。'
+      kangou: 'それぞれの案から良いところを一つずつ選び、小さな試作品にしてみましょう。形にして見比べると、合わさったときの良さが分かり、無理のない形で進めやすくなります。二つが混ざって生まれた新しい波に、うまく乗っていけます。',
+      shigou: '一緒に過ごす人と、次に会う日や時間を相談してみてください。先の約束があると、お互いの安心感が増して、ゆっくり関係を深めていきやすくなります。寄り添うおだやかな波に身をまかせるような過ごし方です。',
+      hankai: '共通の関心がある人に、おすすめを一つ聞いてみましょう。同じ方向を向く人の経験にふれると、自分ひとりでは出会えなかった選択肢が増えて、動き出しやすくなります。同じ方向へ集まる波に、気持ちよく乗っていけます。',
+      sankyoku: '一緒に進めたいことを一つ選び、それぞれの役割を話してみましょう。得意なことを持ち寄ると、力が重なって、ひとりでは難しいことも形にしやすくなります。大きくまとまった波に、みんなで一緒に乗っていけます。',
+      chuu: '予定がぶつかったら、先に動かせる日時を一つずつ出してみてください。動かせる余地が見えると、変化を落ち着いて受けとめられて、新しい段取りに切りかえやすくなります。動き出した流れに乗って、前から試したかった段取りを取り入れる好機にもなります。',
+      kei: '譲りにくいことがあれば、大切にしたい理由を一行書いてみましょう。自分の本音が言葉になると、どこまで譲れるかが見えてきて、気持ちの折り合いをつけやすくなります。自分の軸がはっきりするので、これからの選択に自信をもてるようになります。',
+      gai: '話がかみ合わないと感じたら、相手の意図を一度聞き返してみてください。気持ちを確かめ合うと、小さなずれが早めにほぐれて、安心して話せる関係に近づきます。聞き返す習慣が身につくと、これからの会話もずっとなめらかになります。',
+      ha: '続けづらくなった手順を一つ選び、次に試すやり方を考えてみましょう。やり方を見直すと、今の自分に合った形に組み替わり、また気楽に続けられるようになります。組み替わっていく波に合わせて、乗り方を変えていく感覚です。',
+      tensen: '予定を変える前に、今週中にすませておきたい用事を一つ確認しましょう。足もとが整うと、変化の波が来ても慌てずにすみ、新しい流れへ落ち着いて踏み出せます。大きな流れだからこそ、その勢いに乗って遠くまで進めます。'
     };
-    var live = elemActions[elem] || relActions[kind];
-    return '<article class="rel-card"><p>' + esc(body) + '</p><p class="ikashi"><b>過ごし方：</b>' + esc(live) + '</p></article>';
+    var bodyTemplates = {
+      kangou: '{時期}の{期間の干}（{期間の干読み}）は、あなたの{柱}の{相手の干}（{相手の干読み}）と手をつなぎます（干合）。干合とは、相性のよい二つの天の気（十干）が結びつくことで、結びつくと二つが混ざり合い、{五行}の気が生まれます。{バランスの一言}{気の働き}',
+      shigou: '{時期}の{期間の支}（{期間の支読み}）は、あなたの{柱}の{相手の支}（{相手の支読み}）と手をつなぎます（支合）。支合とは、相性のよい二つの地の気（十二支）が寄り添う組み合わせで、寄り添うと二つが混ざり合い、{五行}の気が生まれます。{バランスの一言}{気の働き}',
+      hankai: '{時期}の{期間の支}（{期間の支読み}）は、あなたの{柱}の{相手の支}（{相手の支読み}）と気をそろえます（半会）。半会とは、三つそろうと一つの方向にまとまる十二支のうち、二つが先にそろった形です。{合の支}の二つがそろうと、{五行}の方向へ気が集まっていきます。{バランスの一言}{気の働き}',
+      sankyoku: '{時期}の{期間の支}（{期間の支読み}）が、あなたの{柱}の{相手の支}（{相手の支読み}）とそろい、{三支}の三つの気が集まります（三合局）。三合局とは、同じ方向に向かう三つの十二支がそろって、一つにまとまる形です。三つの気が一つにまとまると、{五行}の気が大きくひとかたまりになってめぐります。{バランスの一言}{気の働き}',
+      chuu: '{時期}の{期間の支}（{期間の支読み}）は、あなたの{柱}の{相手の支}（{相手の支読み}）と向かい合います（冲）。冲とは、正反対の位置にある二つの十二支が向かい合う形です。向かい合う二つの気は、おたがいを刺激し合うので、じっとしていたものが動き出し、新しい動きや変化が生まれる力になります。今の暮らしを見直して、新しい形を選ぶ絶好のきっかけとして、この動きを活かしてみましょう。',
+      kei: '{時期}の{期間の支}（{期間の支読み}）は、あなたの{柱}の{相手の支}（{相手の支読み}）と「刑」（けい）という形になります。刑とは、十二支どうしの組み合わせの一つで、こだわりとこだわりが向かい合う形のことです。どちらも自分にとって大事なものなので、心の中で本当に大切にしたいことが浮かび上がってきます。それを見つめ直すと、自分の軸がはっきりして、これからの選び方に活かせます。',
+      gai: '{時期}の{期間の支}（{期間の支読み}）は、あなたの{柱}の{相手の支}（{相手の支読み}）と「害」（がい）という形になります。害とは、十二支どうしの組み合わせの一つで、気持ちが少しずれて伝わりやすい形のことです。受けとり方の違いに気づきやすい時期なので、お互いの思いを確かめ合うと、これまでより深く理解し合うきっかけになります。',
+      ha: '{時期}の{期間の支}（{期間の支読み}）は、あなたの{柱}の{相手の支}（{相手の支読み}）と「破」（は）という形になります。破とは、十二支どうしの組み合わせの一つで、今の形がいったんほどけて、新しい形に組み替わる形のことです。慣れたやり方を今の自分に合う形へ組み替えやすい時期で、次の形へ進む準備が整ってきたしるしです。思いきって新しいやり方を試してみましょう。',
+      tensen: '{時期}の{期間の干支}は、あなたの{柱}の{相手の干支}と、天（干）でも地（支）でも向かい合います（天戦地冲）。天は十干、地は十二支のことで、天戦地冲とは、その両方が向かい合う形です。上も下も同時に動くので、大きな変化の流れがめぐる時期です。大きく動くぶん、暮らしや考え方を一度整え直して、新しい流れに乗り換える大きなきっかけとして活かせます。'
+    };
+    var balanceLines = {
+      zero: '命式に無い{五行}の気を連れてきてくれる時期です。これまで無かった分、新鮮な栄養として届き、あなたに新しい力を足してくれます。',
+      many: 'もともと命式に{五行}の気を多くもっているあなたに、その気がさらにめぐってきます。持ち前の力が勢いづくので、良い方向へ活かしていきましょう。',
+      same: '{五行}の気は、あなた自身と同じ{自分の五行}の気です。自分の軸をしっかり支えてくれて、あなたらしさが一段と強まる時期になります。',
+      feed: '{五行}の気は{自分の五行}の気を育てるので、{自分の五行}の気をもつあなた自身を養い、支えてくれます。心強い味方がそばに来てくれるような時期です。',
+      born: '{五行}の気は、あなたの{自分の五行}の気から生まれる気です。あなたの力が外へ広がり、形になって届いていく方向に働きます。',
+      angle: '{五行}の気は、{自分の五行}の気をもつあなたに、少し違う角度から働きかけてくれます。新しい視点やけじめをもたらして、自分の形を整えるきっかけになります。'
+    };
+    var balanceLine = '';
+    if (elem && balance && Object.prototype.hasOwnProperty.call(elemNatures, elem)) {
+      var dayElem = balance.dayElem;
+      var balanceKey;
+      if (balance.count === 0) balanceKey = 'zero';
+      else if (balance.count >= 3) balanceKey = 'many';
+      else if (elem === dayElem) balanceKey = 'same';
+      else if (SHENG_NEXT[elem] === dayElem) balanceKey = 'feed';
+      else if (SHENG_NEXT[dayElem] === elem) balanceKey = 'born';
+      else balanceKey = 'angle';
+      balanceLine = (balanceLines[balanceKey] || '')
+        .replace(/\{五行\}/g, elem)
+        .replace(/\{自分の五行\}/g, dayElem);
+    }
+    var pillarLabels = pillars.map(function (label) { return label + '柱'; }).join('・');
+    var values = {
+      時期: names.short || periodTitle,
+      期間の干: names.pStem,
+      期間の干読み: yomiOf(names.pStem),
+      相手の干: names.nStem,
+      相手の干読み: yomiOf(names.nStem),
+      期間の支: names.pBranch,
+      期間の支読み: yomiOf(names.pBranch),
+      相手の支: names.nBranch,
+      相手の支読み: names.nBranch.split('・').map(yomiOf).join('・'),
+      柱: pillarLabels || '命式',
+      五行: elem,
+      バランスの一言: balanceLine,
+      気の働き: elemNatures[elem] || '',
+      合の支: names.gou,
+      三支: names.san,
+      期間の干支: names.pKanshi,
+      相手の干支: names.nKanshi
+    };
+    var body = (bodyTemplates[kind] || '{本文}').replace(/\{([^{}]+)\}/g, function (placeholder, key) {
+      if (key === '五行' || key === '気の働き' || key === 'バランスの一言') return values[key];
+      return values[key] || placeholder;
+    });
+    if (/[{}]|undefined/.test(body)) {
+      var who = pillarLabels || 'あなた';
+      var relName = REL_NAMES[kind];
+      body = periodTitle + 'が、' + who + 'と結びつき（' + relName + '）、' +
+        (elem ? elemPhrase(elem, true) + 'がめぐりやすい時期。' : '新しい流れが生まれやすい時期。');
+    }
+    var live = elem && elemActions[elem] ? elemActions[elem] : relActions[kind] || '';
+    return '<article class="rel-card"><p>' + esc(body) + '</p>' +
+      (live ? '<p class="ikashi"><b>過ごし方：</b>' + esc(live) + '</p>' : '') + '</article>';
   }
   function luckRelHtml(r, label, star, periodTitle) {
+    function buildNames(k, items, r, label, star, periodTitle) {
+      var short = periodTitle.match(/^(今年|今月|この10年)/);
+      var names = {
+        short: short ? short[0] : periodTitle,
+        pStem: '', nStem: '', pBranch: '', nBranch: '',
+        pKanshi: '', nKanshi: '', gou: '', san: ''
+      };
+      var item = items[0] || '';
+      var match;
+      if (k === 'kangou') {
+        match = item.match(/（(.)(.)→/);
+        if (match) {
+          names.nStem = match[1];
+          names.pStem = match[2];
+        }
+      } else if (k === 'shigou' || k === 'chuu') {
+        match = item.match(/（(.)(.)(?:→[木火土金水])?）/);
+        if (match) {
+          names.nBranch = match[1];
+          names.pBranch = match[2];
+        }
+      } else if (k === 'kei' || k === 'gai' || k === 'ha') {
+        var natal = item.match(/^(.)\(/);
+        var period = item.match(/－(.)\(/);
+        if (natal) names.nBranch = natal[1];
+        if (period) names.pBranch = period[1];
+      } else if (k === 'tensen') {
+        match = item.match(/（(.+?)・(.+?)）/);
+        if (match) {
+          names.nKanshi = match[1];
+          names.pKanshi = match[2];
+        }
+      } else if (k === 'hankai' || k === 'sankyoku') {
+        var count = k === 'hankai' ? 2 : 3;
+        var branches = item.split('（')[0].split('');
+        if (branches.length === count) {
+          names.pBranch = S.kanshi(star.idx)[1];
+          var natalBranches = branches.slice();
+          var periodIndex = natalBranches.indexOf(names.pBranch);
+          if (periodIndex >= 0) {
+            natalBranches.splice(periodIndex, 1);
+            names.nBranch = natalBranches.join('・');
+          }
+          if (k === 'hankai') names.gou = branches.join('・');
+          else names.san = branches.join('・');
+        }
+      }
+      return names;
+    }
+
     var rel = periodRelMap(r, label, star);
     var soft = ['kangou', 'shigou', 'hankai', 'sankyoku'];
     var h = '';
@@ -1248,15 +1433,28 @@
       var byElement = new Map();
       (rel[k] || []).forEach(function (item) {
         var elem = relElemOf(item);
-        if (!byElement.has(elem)) byElement.set(elem, []);
-        var pillars = byElement.get(elem);
+        if (!byElement.has(elem)) byElement.set(elem, { pillars: [], items: [] });
+        var group = byElement.get(elem);
+        group.items.push(item);
         var labels = parsePairLabels(item) || [];
         labels.forEach(function (name) {
-          if (name !== label && pillars.indexOf(name) < 0) pillars.push(name);
+          if (name !== label && group.pillars.indexOf(name) < 0) group.pillars.push(name);
         });
       });
-      byElement.forEach(function (pillars, elem) {
-        h += timingCard(k, elem, pillars, periodTitle);
+      byElement.forEach(function (group, elem) {
+        var names = buildNames(k, group.items, r, label, star, periodTitle);
+        var pillars = group.pillars;
+        var branches = names.gou || names.san;
+        if (!pillars.length && branches) {
+          var matchingBranches = branches.split('・');
+          pillars = S.natalItems(r).filter(function (item) {
+            return matchingBranches.indexOf(S.kanshi(item.idx)[1]) >= 0;
+          }).map(function (item) { return item.label; });
+        }
+        h += timingCard(k, elem, pillars, periodTitle, names, {
+          count: (r.gogyo && r.gogyo[elem]) || 0,
+          dayElem: S.STEM_ELEM[r.dayStem] || ''
+        });
       });
     });
     return h;
@@ -1266,19 +1464,87 @@
     return '<p class="ch-label">' + n + '. ' + esc(title) + '</p>';
   }
   function natalRelsHtml(r) {
- var h='<section class="card" id="guide-rels"><h2>あなたの持ち味が重なるところ</h2><p>上の「人生の中心（月柱）」で見た月の柱と、日の柱を、今度は組み合わせて見ます。書かれていることを今の暮らしと照らし合わせ、しっくりくる部分だけを使ってください。</p>';
- var rel=r.relations||{}, n=0;
- var titles={kangou:'考え方を重ねて、新しい形をつくる',shigou:'暮らしのリズムを合わせる',hankai:'共通の関心を育てる',sankyoku:'力を一つのテーマに集める',chuu:'違うペースの間に余白をつくる',kei:'自分のこだわりと付き合う',gai:'言葉にして、すれ違いをほどく',ha:'いつものやり方を見直す',tensen:'変化の前に、足もとを整える'};
- Object.keys(REL_NAMES).forEach(function(k){(rel[k]||[]).forEach(function(x){
- n++;var labs=parsePairLabels(x)||[];
- var domains=labs.map(function(l){return l+'柱';}).join('と');
- var ideas={kangou:'天干どうしが結びついています。2つの柱の星が引き合い、ひとつの働きにまとまりやすいからです。この2つの星を、同じ場面で使ってみましょう。',shigou:'地支どうしが結びついています。2つの柱の根っこがなじみ、安心感や居場所のつながりが生まれやすいからです。この2つに関わる人や場所を、大切にしてみましょう。',hankai:'地支が同じ方向に向かっています。力が半分そろった形なので、残りのひとつを、人や経験から受け取りやすいからです。気になる分野に、仲間と一緒に踏み出してみましょう。',sankyoku:'地支が3つそろっています。3つの柱が同じ方向を向くので、ひとつの力が大きくまとまるからです。やりたいことをひとつ決めて、この力を向けてみましょう。',chuu:'地支が向かい合っています。2つの柱の考え方に違いがあり、それがはっきり表に出やすいからです。違いは個性として受け止め、ひと呼吸おいてから選びましょう。',kei:'地支がこだわりをぶつけ合っています。それぞれの柱が、大事にしたいものを持っているからです。こだわりを言葉にして、自分の中で整理してみましょう。',gai:'地支が小さな行き違いを生みやすい形です。それぞれの柱の気持ちが、少しずれて伝わることがあるからです。大事なことは、ひと言そえて伝えましょう。',ha:'地支が今の形を見直すきっかけになっています。2つの柱が、新しいやり方を求めているからです。小さなところから、ひとつ変えてみましょう。',tensen:'この柱の星は、働きがゆるやかに出る場所です。決まった型にこだわらず、自由なやり方で試してみましょう。'};
- var line=(domains?domains+'の間で、':'いくつかの暮らしの場面で、')+ideas[k];
- h+='<article class="rel-card"><h3>'+esc(titles[k])+'</h3><p>あなたの場合は、'+esc(line)+'</p><details class="more inner"><summary>対応する言葉と組み合わせを読む</summary><p>'+esc(x)+'</p><p>'+ty(REL_NAMES[k], k === 'sankyoku' ? '三局' : REL_NAMES[k]) + 'を用語ずかんで読む</p></details></article>';
- });});
- if(!n)h+='<p>あなたの場合は、ここで扱う目立った組み合わせは見られません。足りないという意味ではありません。上で見た一つひとつの持ち味から、使いやすいものを見つけてください。</p>';
- return h+'</section>';
- }
+    var h = '<section class="card" id="guide-rels"><h2>あなたの持ち味が重なるところ</h2><p>上の「人生の中心（月柱）」で見た月の柱と、日の柱を、今度は組み合わせて見ます。書かれていることを今の暮らしと照らし合わせ、しっくりくる部分だけを使ってください。</p>';
+    var rel = r.relations || {}, n = 0;
+    var titles = { kangou: '大切にしたい2つの思いが、手を結んでいる', shigou: '暮らしの土台どうしが、しっかり結びついている', hankai: 'あとひとつそろえば、大きな力にまとまる', sankyoku: '3つの柱の力が、ひとつにまとまる', chuu: '正反対のふたつが、向かい合っている', kei: 'がんばりどころに、負担がたまりやすい', gai: '小さなずれが、積み重なりやすい', ha: '決まりかけたことが、途中で形を変えやすい', tensen: '心も暮らしも、大きく動きやすい' };
+    var pillarOf = { '時': r.pillars.hour, '日': r.pillars.day, '月': r.pillars.month, '年': r.pillars.year };
+    function hasStar(labs, star) {
+      return labs.some(function (l) {
+        var p = pillarOf[l];
+        return !!p && (p.stemStar === star || p.branchStar === star || p.zokanStar === star);
+      });
+    }
+    function labsOf(x) {
+      var labs = parsePairLabels(x);
+      if (labs) return labs;
+      // 半会・三合局は支だけの表記なので、支から命式の柱を引く
+      var bs = String(x).split('（')[0].split('');
+      var items = S.natalItems(r);
+      return bs.map(function (b) {
+        for (var i = 0; i < items.length; i++) if (S.kanshi(items[i].idx)[1] === b) return items[i].label;
+        return '';
+      }).filter(function (l) { return !!l; });
+    }
+    function comboText(k, x, labs) {
+      var A = COMBO_PILLAR[labs[0]] || { full: (labs[0] || '') + '柱', field: '' };
+      var B = COMBO_PILLAR[labs[1]] || { full: (labs[1] || '') + '柱', field: '' };
+      var C = COMBO_PILLAR[labs[2]] || { full: (labs[2] || '') + '柱', field: '' };
+      var elem = relElemOf(x);
+      var extra = [];
+      var nichigetsu = labs.indexOf('日') >= 0 && labs.indexOf('月') >= 0;
+      var body = '';
+      if (k === 'kangou') {
+        body = 'あなたの命式では、心の向きをあらわす天干が、' + A.full + 'と' + B.full + 'で干合しています。本来なら反発し合うはずの2つが、引き合って結ばれている形です。' + A.field + 'に向ける思いと、' + B.field + 'に向ける思いが、心の深いところでつながっています。どちらか一方をあきらめるより、両方がかなう道を自然に探せるので、まわりからは「筋の通った人」と見られやすいでしょう。結ばれたことで' + elem + 'の気が生まれ、' + KA_NATURE[elem] + 'が、あなたの持ち味に加わります。';
+        if (labs.indexOf('日') >= 0) extra.push('日柱は、あなた自身とパートナーをあらわす場所です。ここが干合で結ばれていると、気持ちの通い合うパートナーとのご縁に恵まれやすく、支え合える関係を築いていけるでしょう。');
+      } else if (k === 'shigou') {
+        body = 'あなたの命式では、住まいやお金、毎日の習慣など、暮らしをあらわす地支が、' + A.full + 'と' + B.full + 'で支合しています。' + A.field + 'と' + B.field + 'が、実際の暮らしの中で支え合いやすい形です。片方で得たお金や経験、人とのつながりが、気づくともう片方で役に立っている、という流れが起こりやすいでしょう。派手さはなくても長く続く、おだやかな結びつきです。結びついて生まれた' + elem + 'の気が、' + KA_NATURE[elem] + 'を、毎日の中にそっと添えてくれます。';
+        if (nichigetsu) extra.push('日柱と月柱の地支が支合していると、パートナーとの仲はおだやかに保たれやすいでしょう。仕事と家庭の歩調がそろい、帰る場所があることが、外でがんばる力になります。');
+      } else if (k === 'hankai') {
+        var trio = ((S.SANGOU || []).filter(function (row) { return row[3] === elem; })[0] || []).slice(0, 3);
+        var present = String(x).split('（')[0].split('');
+        var ketsu = trio.filter(function (b) { return present.indexOf(b) < 0; })[0] || '';
+        var ketsuY = ketsu ? ketsu + '（' + yomiOf(ketsu) + '）' : '';
+        body = 'あなたの命式では、暮らしをあらわす地支が、' + A.full + 'と' + B.full + 'で半会しています。' + elem + '局をつくる3つの十二支のうち2つがそろい、足りないもうひとつ（' + ketsuY + '）を引き寄せようとしている形です。自分ひとりで完結させるより、まわりの人やめぐってくる時期から力を受け取ったときに、ぐっと伸びる人です。' + ketsu + 'の年や月がめぐってくると、' + KYOKU_NATURE[elem] + 'がまとまって表に出やすくなります。この2つにかかわる場面で人から声がかかったら、まずは話を聞いてみると、流れが動き出します。';
+        if (nichigetsu) extra.push('日柱と月柱の地支が半会していると、パートナーとの仲は良好です。パートナーと暮らしのペースや感覚がなじみやすく、家の中に安心できる居場所をつくっていけます。');
+      } else if (k === 'sankyoku') {
+        var trioS = ((S.SANGOU || []).filter(function (row) { return row[3] === elem; })[0] || []).slice(0, 3);
+        body = 'あなたの命式では、暮らしをあらわす地支が' + A.full + '・' + B.full + '・' + C.full + 'でそろい、' + trioS.join('・') + 'の三合局（' + elem + '局）をつくっています。結びつく組み合わせの中でいちばん強い形で、3つの柱の力がひとつの方向に集まっています。' + KYOKU_NATURE[elem] + 'が、あなたのいちばんの持ち味として、人生のいろいろな場面でくり返し顔を出します。仕事でも家のことでも、気づくといつも同じような役割をまかされている、ということが多いかもしれません。迷ったときは、この持ち味を生かせるほうを選ぶと、力がまっすぐ通ります。';
+      } else if (k === 'chuu') {
+        body = 'あなたの命式では、暮らしをあらわす地支が、' + A.full + 'と' + B.full + 'で冲になっています。生まれた十二支が、ちょうど正反対の位置にある組み合わせです。' + A.field + 'に求めるものと、' + B.field + 'に求めるものが反対を向きやすく、人生の節目ごとに、どちらかを選ぶ場面が訪れやすいでしょう。そのぶん、あなたには、ひとつの場所にとどまらず、環境を変えて自分で道を切りひらく行動力があります。迷ったときは、どちらの願いも紙に書き出してから決めると、選んだあとに後悔しにくくなります。';
+        if (nichigetsu) extra.push('日柱と月柱が冲になっていると、パートナーとの間で意見の違いが表に出やすくなります。仕事に打ちこみたい気持ちと、家庭や自分の時間を大切にしたい気持ちの間で、揺れることもあるでしょう。結婚や同居を考えるときは、ゆずれない暮らし方を先に言葉にしておくと、自分らしい選択がしやすくなります。');
+        if (hasStar(labs, '傷官')) extra.push('傷官は、感性や表現力をあらわす星で、この組み合わせの影響を受けやすい星です。言いたいことがうまく伝わらない、言葉が強く出てしまうと感じる時期は、無理に押し通さず、文章や作品など形に残る方法で気持ちを出すと落ち着きます。');
+        if (hasStar(labs, '正官')) extra.push('正官は、責任感や仕事での信用をあらわす星で、この組み合わせの影響を受けやすい星です。立場や役割が急に変わりそうなときは、ひとりで抱えこまず、早めに相談できる人をつくっておくと、落ち着いて次の役目に向かえます。');
+      } else if (k === 'kei') {
+        body = 'あなたの命式では、暮らしをあらわす地支が、' + A.full + 'と' + B.full + 'で刑になっています。気にかけておきたい組み合わせのひとつで、無理が重なったところに負担が出やすい形です。' + A.field + 'でも' + B.field + 'でも、「私がやらなきゃ」と抱えこみ、気づいたときには疲れがたまっている、ということが起こりやすいでしょう。同じところで何度かつまずくなら、それは力不足ではなく、やり方を見直す合図です。人に任せる、休む日を先に決めておくなど、自分なりのがんばり方の型を持っておけば、そのまじめさは、まわりから頼られる力として生きてきます。';
+        if (hasStar(labs, '傷官')) extra.push('傷官は、感性や表現力をあらわす星で、刑の影響を受けやすい星です。こだわりが強くなって自分を追いつめそうなときは、完成度を少し下げてでも、いったん手を離すと感性が戻ってきます。');
+        if (hasStar(labs, '正官')) extra.push('正官は、責任感や仕事での信用をあらわす星で、刑の影響を受けやすい星です。責任ある役目が重なったときこそ、引き受ける量を自分で決めておくと、信用を守りながら長く続けられます。');
+      } else if (k === 'gai') {
+        body = 'あなたの命式では、暮らしをあらわす地支が、' + A.full + 'と' + B.full + 'で害になっています。大きくぶつかる組み合わせではなく、少しずつ噛み合わなさが出やすい形です。' + A.field + 'でも' + B.field + 'でも、「伝えたつもり」「わかってもらえたはず」が、気づかないうちに少しずつずれていくことが起こりやすいでしょう。ひとつひとつは小さくても、放っておくともやもやが残るので、「気のせいかな」と思ったときこそ早めに確かめるのがコツです。細かな違和感に気づける感度の高さは、人や物事の小さな変化をいち早くとらえる、あなたならではの持ち味でもあります。';
+        if (hasStar(labs, '正官')) extra.push('正官は、責任感や仕事での信用をあらわす星で、害の影響を受けやすい星です。仕事の頼まれごとは、内容と期限を一度言葉にして確かめておくと、信用がゆらぎません。');
+      } else if (k === 'ha') {
+        body = 'あなたの命式では、暮らしをあらわす地支が、' + A.full + 'と' + B.full + 'で破になっています。大きく動く組み合わせではありませんが、できあがりかけた形に、小さなひびが入りやすい形です。' + A.field + '、または' + B.field + 'にかかわる予定や約束が、順調に見えていても途中で変わることがあります。そんなときでも、あなたには、すぐに立て直しの案を出せる柔軟さがあります。予定を立てるときに「うまくいかなかったらこうする」をひとつ用意しておくと、変更をむしろ見直しのチャンスに変えられます。';
+        if (hasStar(labs, '正官')) extra.push('正官は、責任感や仕事での信用をあらわす星で、破の影響を受けやすい星です。任された計画が途中で変わっても、変更をていねいに伝えなおすことで、かえって信頼が深まります。');
+      } else if (k === 'tensen') {
+        body = 'あなたの命式では、' + A.full + 'と' + B.full + 'が天戦地冲になっています。心の向きをあらわす天干どうしが反発し合い、暮らしをあらわす地支どうしも正反対の位置にある、動きがいちばん大きい組み合わせです。' + A.field + 'に向かう気持ちと、' + B.field + 'に向かう気持ちが、心の面でも暮らしの面でも反対方向に引っぱり合うので、決めきれずに迷う時期と、一気に環境が変わる時期が交互にやってきやすいでしょう。そのぶん、変化をくぐり抜けるたびに考えが深まり、同じように悩む人の気持ちがわかる、厚みのある人になっていきます。大きな決断は急がず、信頼できる人に話を聞いてもらってから選ぶと、変化を良い方向に使えます。';
+        if (nichigetsu) extra.push('日柱と月柱が天戦地冲になっていると、パートナーとの考え方の違いが、気持ちの面にも暮らしの面にも出やすくなります。大事なことを決める前に、自分がゆずれないことと、ゆずってもいいことを分けておくと、納得のいく答えにたどり着けます。');
+        if (hasStar(labs, '傷官')) extra.push('傷官は、感性や表現力をあらわす星で、この組み合わせの影響を受けやすい星です。気持ちが大きく揺れて言葉が強く出そうなときは、すぐに口にせず、日記や作品など形に残る方法で外に出すと、その感性がそのまま生きてきます。');
+        if (hasStar(labs, '正官')) extra.push('正官は、責任感や仕事での信用をあらわす星で、この組み合わせの影響を受けやすい星です。立場や役割が大きく変わりそうなときは、これまでの仕事の実績や記録を整理しておくと、新しい場所でも信用を築き直しやすくなります。');
+      }
+      return { body: body, extra: extra };
+    }
+    Object.keys(REL_NAMES).forEach(function (k) {
+      (rel[k] || []).forEach(function (x) {
+        n++;
+        var labs = labsOf(x);
+        var t = comboText(k, x, labs);
+        h += '<article class="rel-card"><h3>' + esc(titles[k]) + '</h3><p>' + esc(t.body) + '</p>';
+        t.extra.forEach(function (e) { h += '<p>' + esc(e) + '</p>'; });
+        h += '<details class="more inner"><summary>対応する言葉と組み合わせを読む</summary><p>' + esc(x) + '</p><p>' + ty(REL_NAMES[k], REL_NAMES[k]) + 'を用語ずかんで読む</p></details></article>';
+      });
+    });
+    if (!n) h += '<p>あなたの命式には、柱どうしの目立った組み合わせはありません。それぞれの柱が、ほかに引っぱられずに、そのままの持ち味で働く形です。足りないものがあるという意味ではありません。上で見たひとつひとつの持ち味から、使いやすいものを選んで生かしてください。</p>';
+    return h + '</section>';
+  }
 
   function cycleGuideHtml(groups) {
     var order = Object.keys(groups);
@@ -1292,15 +1558,25 @@
   }
 
   function gogyoAdjustmentHtml(groups, levels) {
+    var starsByGroup = {
+      '比劫': ['比肩', '劫財'],
+      '食傷': ['食神', '傷官'],
+      '財星': ['偏財', '正財'],
+      '官星': ['偏官', '正官'],
+      '印星': ['偏印', '印綬']
+    };
     var items = Object.keys(levels).map(function (group) {
       var level = levels[group];
       return {
+        stars: starsByGroup[group],
         title: gogyoGroupLabel(groups, group) + 'の力を' + (level === 'support' ? '補う' : '整える'),
         advice: T.individualGogyoAdvice(groups, group, level)
       };
     });
     var body = items.map(function (item) {
-      return '<p><strong>' + esc(item.title) + '</strong><br>' + esc(item.advice) + '</p>';
+      var figures = item.stars.map(function (star) { return illustImg(star); }).join('');
+      return '<div><div class="gogyo-adjustment-stars">' + figures + '</div>' +
+        '<p><strong>' + esc(item.title) + '</strong><br>' + esc(item.advice) + '</p></div>';
     }).join('') || '<p>' + esc(T.individualGogyoGuide.natalBalanced) + '</p>';
     return '<div id="individual-gogyo-adjustment"><h3>五行の整え方</h3>' + body + '</div>';
   }
@@ -1690,7 +1966,7 @@
       html += '<article class="rel-card"><p><strong>' + esc(intro) + '</strong></p><p>' + esc(T.gouAdvice[key]) + '</p>';
       elems.forEach(function (elem) { html += '<p>' + esc(T.gouElem[elem]) + '</p>'; });
       html += '</article>';
-      links.push('<a href="#t-' + encodeURIComponent(key === 'sankyoku' ? '三局' : kind) + '">' + esc(kind) + '</a>');
+      links.push('<a href="#t-' + encodeURIComponent(kind) + '">' + esc(kind) + '</a>');
     });
     if (!html) {
       return '<p>' + esc(nameA + 'と' + nameB + 'の柱どうしには、ここで見る特別な組み合わせは見られませんでした。おふたりの心地よいペースは、日々のやりとりの中で見つけていけます。') + '</p>';
