@@ -1277,6 +1277,29 @@
         bodyF = period + 'めぐってくる' + names.pBranch + '（' + yomiOf(names.pBranch) + '）によって、' + fulls.join('と') + 'の暮らしをあらわす地支が、' + names.san + 'の三合局になり、' + elem + '局が完成する時期です。結びつきとしてはいちばん強く、' + KYOKU_NATURE[elem] + 'が大きくまとまって表に出てきます。' + fields.join('と') + 'で、これまで積み重ねてきたことがひとつの形になりやすいでしょう。いちばん大事にしたいことをひとつ決めて、そこに力を集めてください。';
         actF = elemActionsFinal[elem] || '';
       }
+      // バランスの一言（2026-12-01 復活）：その時期の気が、自分の五行バランスとどう関わるかを本文の末尾に添える
+      if (headF && elem && balance) {
+        var balanceLinesF = {
+          zero: '命式に無い{五行}の気を連れてきてくれる時期です。これまで無かった分、新鮮な栄養として届き、あなたに新しい力を足してくれます。',
+          many: 'もともと命式に{五行}の気を多くもっているあなたに、その気がさらにめぐってきます。持ち前の力が勢いづくので、良い方向へ活かしていきましょう。',
+          same: '{五行}の気は、あなた自身と同じ{自分の五行}の気です。自分の軸をしっかり支えてくれて、あなたらしさが一段と強まる時期になります。',
+          feed: '{五行}の気は{自分の五行}の気を育てるので、{自分の五行}の気をもつあなた自身を養い、支えてくれます。心強い味方がそばに来てくれるような時期です。',
+          born: '{五行}の気は、あなたの{自分の五行}の気から生まれる気です。あなたの力が外へ広がり、形になって届いていく方向に働きます。',
+          angle: '{五行}の気は、{自分の五行}の気をもつあなたに、少し違う角度から働きかけてくれます。新しい視点やけじめをもたらして、自分の形を整えるきっかけになります。'
+        };
+        var dayElemF = balance.dayElem;
+        var balanceKeyF;
+        if (balance.count === 0) balanceKeyF = 'zero';
+        else if (balance.count >= 3) balanceKeyF = 'many';
+        else if (elem === dayElemF) balanceKeyF = 'same';
+        else if (SHENG_NEXT[elem] === dayElemF) balanceKeyF = 'feed';
+        else if (SHENG_NEXT[dayElemF] === elem) balanceKeyF = 'born';
+        else balanceKeyF = 'angle';
+        var balanceLineF = (balanceLinesF[balanceKeyF] || '')
+          .replace(/\{五行\}/g, elem)
+          .replace(/\{自分の五行\}/g, dayElemF);
+        if (balanceLineF) bodyF += balanceLineF;
+      }
       return '<article class="rel-card">' + (headF ? '<h5>' + esc(headF) + '</h5>' : '') + '<p>' + esc(bodyF) + '</p>' +
         (actF ? '<p class="ikashi"><b>過ごし方：</b>' + esc(actF) + '</p>' : '') + '</article>';
     }
