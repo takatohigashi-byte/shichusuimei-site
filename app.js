@@ -25,10 +25,20 @@
   function tsuUn(star) { var o = T.tsuhen[star]; return o ? o.un : ''; }
   function junText(j) { var o = T.juniun[j]; return o ? '（' + o.stage + '）' + o.text : ''; }
   function junUn(j) { var o = T.juniun[j]; return o ? o.un : ''; }
+  // 用語イラストの表示対象と zukan.html の t- アンカーの共通部分。
+  var zukanIllustratedTerms = new Set([
+    '甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥',
+    '比肩', '劫財', '敗財', '食神', '傷官', '偏財', '正財', '偏官', '正官', '偏印', '印綬',
+    '長生', '沐浴', '冠帯', '建禄', '帝旺', '衰', '病', '死', '墓', '絶', '胎', '養'
+  ]);
   function illustImg(name, cls) {
     var svg = window.ILLUST && window.ILLUST[name];
     if (!svg) return '';
     if (cls === 'gogyo-illust') return '<span class="' + cls + '" aria-hidden="true">' + svg + '</span>';
+    if (zukanIllustratedTerms.has(name)) {
+      svg = '<a class="term-fig-link" href="zukan.html#t-' + encodeURIComponent(name) +
+        '" aria-label="' + esc(name) + '">' + svg + '</a>';
+    }
     return '<figure class="' + (cls || 'jun-illust') + ' term-fig">' + svg + '<figcaption>' + esc(name) + '</figcaption></figure>';
   }
   function junImg(j, cls) { return illustImg(j, cls); }
@@ -90,7 +100,7 @@
     return splitSentences(s).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('');
   }
   var CARE_RE = /たら|ときは|すぎ|ひと呼吸|注意|確認|ペース配分|休息|余裕|おいて|整え|見直|過ぎない|押さえ/;
-  function unkiBody(stemStar, juniun, kanshi) {
+  function unkiBody(stemStar, juniun, kanshi, extraIllust) {
     var sents = dedupSentences(tsuUn(stemStar));
     var period = [], care = [], tips = [];
     sents.forEach(function (t, i) {
@@ -102,8 +112,7 @@
     if (ju) {
       dedupSentences(ju).forEach(function (t) { period.push(t); });
     }
-    var h = junImg(juniun);
-    if (kanshi) h += illustImg(kanshi.charAt(1), 'jun-illust sub');
+    var h = junImg(juniun) + extraIllust;
     function blk(title, arr) {
       if (!arr.length) return;
       h += '<h4>' + esc(title) + '</h4>' + arr.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('');
@@ -326,7 +335,7 @@
   var fortunePhaseTexts = {
     '旅立ち': ['学んだことを手に、自分の足で歩き出す2年です。まだ形は見えなくても大丈夫。人の声より自分の感覚を信じて、「次は何を大事にするか」を決めていきます。', '「これからやってみたいこと」を一つ書き出して、今週できる小さな一歩を決めてみてください。'],
     '挑戦と広がり': ['いろいろな流れがやってきて、あれこれ試してみる2年です。うまくいくかより、気になったことに手を出してみることが、次の時期の手がかりになります。', '気になる誘いや場所があれば、まず一度だけ試してみてください。やってみた感想を短くメモしておくと、あとで選ぶときの手がかりになります。'],
-    '選択と集中': ['試してきたものの中から「これ」と決めて、人・モノ・カネを注ぎこむ2年です。広げることより、しぼって育てることを意識してみてください。', '続けたいことを一つ選び、そのために使う時間や予算を先に決めてみてください。ほかのことは、少しお休みしても大丈夫です。'],
+    '選択と集中': ['試してきたものの中から「これ」と決めて、人・物・お金を注ぎこむ2年です。広げることより、しぼって育てることを意識してみてください。', '続けたいことを一つ選び、そのために使う時間や予算を先に決めてみてください。ほかのことは、少しお休みしても大丈夫です。'],
     '成長と成果': ['注いできたものが大きく伸びて、外からも声がかかる2年です。成果が見えやすいぶん忙しくなるので、ひとりで抱えこまず、まわりと分け合っていきましょう。', '新しく引き受ける前に、今の予定に入るかを一度確かめてみてください。任せられることは、早めにまわりに頼んでみましょう。'],
     '整理と継承': ['伸びがひと段落して、やってきたことを振り返る2年です。体験を整理して言葉にし、人に教えたり渡したりすることで、それが次の人の力になります。', 'うまくいったやり方を、人に伝わる言葉でまとめてみてください。仲間や後輩に話してみると、自分の学びもはっきりします。'],
     '手放しと新たな学び': ['12年の巡りの区切りの2年です。これまでの成果を味わいながら、次に持っていくものと、ここで終わりにするものを選びます。自分から押すより、人にゆだねたほうがうまく運びやすい時期です。そのぶん、次の12年に使える新しいことを学んでおきましょう。', '終わりにしてよいことを一つ決めて、空いた時間で前から気になっていた分野を学んでみてください。迷うときは、信頼できる人の考えを聞いてみましょう。']
@@ -382,7 +391,10 @@
           <span class="fortune-ryunen-phase" data-phase="${esc(phase.style)}">${esc(phase.name)}</span>
           ${phase.kubou ? '<span class="fortune-ryunen-kubou">空亡</span>' : ''}
         </div>
-        ${ryunenText ? junImg(star.juniun, 'fortune-ryunen-thumb') + '<p class="fortune-ryunen-text">' + esc(ryunenText) + '</p>' : ''}
+        <div class="fortune-ryunen-illusts">
+          ${junImg(star.juniun, 'fortune-ryunen-thumb')}${illustImg(star.stemStar, 'fortune-ryunen-thumb')}
+        </div>
+        ${ryunenText ? '<p class="fortune-ryunen-text">' + esc(ryunenText) + '</p>' : ''}
       </li>`;
     }
     return `<section id="guide-fortune-ryunen" aria-labelledby="fortune-ryunen-title">
@@ -775,13 +787,13 @@
     return _termKeys;
   }
   function termOf(kanji) { return (T.termYomi && T.termYomi[kanji]) || (T.nayinYomi && T.nayinYomi[kanji]) || ''; }
-  function ty(term, entry) {
+  function ty(term, entry, href) {
     var y = termOf(term) || termOf(entry);
     if (!term) return '';
     if (!y) return esc(term);
     var nayin = !!(T.nayinYomi && T.nayinYomi[term]);
     var cls = 'term-yomi' + (nayin ? ' ty-nayin' : '') + (y.length >= 6 ? ' ty-long' : y.length >= 4 ? ' ty-mid' : '');
-    return '<a class="' + cls + '" href="#t-' + encodeURIComponent(entry || term) + '" title="' + esc(term) + '（' + esc(y) + '）"><span class="ty-k">' + esc(term) + '</span><span class="ty-y">' + esc(y) + '</span></a>';
+    return '<a class="' + cls + '" href="' + (href || '#t-' + encodeURIComponent(entry || term)) + '" title="' + esc(term) + '（' + esc(y) + '）"><span class="ty-k">' + esc(term) + '</span><span class="ty-y">' + esc(y) + '</span></a>';
   }
   function tyWrap(s) {
     s = String(s == null ? '' : s);
@@ -802,10 +814,10 @@
     if (s == null || s === '') return '—';
     return (T.termYomi && T.termYomi[s]) ? ty(s) : tyWrap(s);
   }
-  function meishikiTable(r) {
+  function meishikiTable(r, nayinHref) {
     var P = r.pillars, cols = ['hour', 'day', 'month', 'year'], lab = { hour: '時柱', day: '日柱', month: '月柱', year: '年柱' };
     function row(name, f, cls) {
-      return '<tr><th>' + name + '</th>' + cols.map(function (c) { var p = P[c]; return '<td class="' + (cls || '') + (c === 'day' ? ' day' : '') + '">' + (p ? f(p) : '—') + '</td>'; }).join('') + '</tr>';
+      return '<tr><th>' + name + '</th>' + cols.map(function (c) { var p = P[c]; return '<td class="' + (cls || '') + (c === 'day' ? ' day' : '') + '">' + (p ? f(p, c) : '—') + '</td>'; }).join('') + '</tr>';
     }
     var h = '<table class="meishiki"><tr><th></th>' + cols.map(function (c) { return '<th>' + ty(lab[c]) + '</th>'; }).join('') + '</tr>';
     h += row(qText('tenkan', '天干'), function (p) { return kanYomi(p.stem); }, 'big');
@@ -818,7 +830,10 @@
     h += row(qText('juniun', '十二運'), function (p) { return '<span class="cell-unit">' + tyCell(p.juniun) + '</span>'; });
     h += row(ty('地支') + '<br>' + ty('通変星') + qTip('tsuhen', '通変星'), function (p) { return '<span class="cell-unit">' + tyCell(p.branchStar) + '</span>'; });
     h += row(qText('zokan', '蔵干'), function (p) { return '<span class="cell-stack">' + kanYomi(p.zokan) + '<span class="cell-unit meishiki-star">' + tyCell(p.zokanStar) + '</span></span>'; });
-    h += row(qText('nayin', '納音'), function (p) { return '<span class="cell-unit">' + tyCell(p.nayin) + '</span>'; });
+    h += row(qText('nayin', '納音'), function (p, c) {
+      var name = c === 'day' && nayinHref ? ty(r.nayinDay, null, nayinHref) : tyCell(p.nayin);
+      return '<span class="cell-unit">' + name + '</span>';
+    });
     h += '</table><p class="meishiki-kubou">' + ty('空亡', '空亡') + '　' + kanshiYomi(r.kubou) + '</p>';
     return h;
   }
@@ -1844,6 +1859,8 @@
   function printChart() { window.print(); }
   function render(r) {
     var h = '';
+    var nayinText = T.nayin[r.nayinDay];
+    var nayinId = 'guide-nayin';
     lastK = r;
     resetSeenSentences();
     resetSeenIkashi();
@@ -1857,10 +1874,10 @@
     h += '<section class="card" id="guide-meishiki"><h2>' + ty('命式') + qTip('meishiki', '命式') + '</h2>';
     h += '<div id="meishiki-capture" class="meishiki-capture">';
     h += '<p class="note lead-mei">これがあなたの命式です。保存しておくと、いつでも見返せます。</p>';
-    h += meishikiTable(r);
+    h += meishikiTable(r, nayinText ? '#' + nayinId : '');
     h += '</div>';
     h += '<div class="actions"><button type="button" id="saveChartImage">命式を画像で保存</button><button type="button" id="saveChartPdf">鑑定結果をPDFで保存</button><button type="button" id="printChart">印刷する</button></div><p id="saveChartStatus" role="status"></p>';
-    h += '<p class="note">漢字をタップすると、用語ずかんでやさしい説明を見られます。「死」「絶」「墓」や「傷官」などは、段階や役割の名前で、人生の出来事を決める言葉ではありません。</p>';
+    h += '<p class="note">' + (nayinText ? '日柱の納音をタップすると、「あなたの納音」に移動します。ほかの用語は、漢字をタップすると用語ずかんで説明を見られます。' : '漢字をタップすると、用語ずかんでやさしい説明を見られます。') + '「死」「絶」「墓」や「傷官」などは、段階や役割の名前で、人生の出来事を決める言葉ではありません。</p>';
     h += '</section>';
 
     h += '<section class="card text featured" id="guide-honmei"><h2>' + ty('本命') + 'の鑑定</h2>';
@@ -1868,6 +1885,12 @@
     h += illustImg(r.dayStem);
     h += '<p class="note">いつの時期も変わらない、あなたの芯がここにあります。</p>';
     h += nikkanHtml(T.nikkan[r.dayStem]);
+    if (nayinText) {
+      h += '<h3 id="' + nayinId + '">あなたの納音</h3>';
+      h += '<p class="note">' + esc(T.nayinIntro) + '</p>';
+      h += '<h4>' + esc(r.nayinDay) + '（' + esc(T.nayinYomi[r.nayinDay]) + '）</h4>';
+      h += '<p>' + esc(nayinText) + '</p>';
+    }
     h += '</section>';
 
     h += monthCoreHtml(r);
@@ -1907,25 +1930,25 @@
         h += '<section class="card text" id="guide-unki"><h2>' + ty('大運') + qTip('daiun', '大運') + '・今年・今月</h2>';
         h += currentGogyoHtml(r);
         if (c.daiun) {
-          h += '<div class="unki-block"><h3>' + unkiHeading('daiun', c.daiun, r) + qTip('daiun', '大運') + '</h3><p class="note">' + (c.daiun.from ? '数え' + c.daiun.from + '〜' + c.daiun.to + '歳' : '') + (c.daiun.name ? '・' + kanshiYomi(c.daiun.name) : '') + (c.daiun.stemStar ? '・' + tyCell(c.daiun.stemStar) : '') + '</p>' + unkiBody(c.daiun.stemStar, c.daiun.juniun, c.daiun.name);
+          h += '<div class="unki-block"><h3>' + unkiHeading('daiun', c.daiun, r) + qTip('daiun', '大運') + '</h3><p class="note">' + (c.daiun.from ? '数え' + c.daiun.from + '〜' + c.daiun.to + '歳' : '') + (c.daiun.name ? '・' + kanshiYomi(c.daiun.name) : '') + (c.daiun.stemStar ? '・' + tyCell(c.daiun.stemStar) : '') + '</p>' + unkiBody(c.daiun.stemStar, c.daiun.juniun, c.daiun.name, c.daiun.name ? illustImg(c.daiun.name.charAt(1), 'jun-illust sub') : '');
           h += luckRelHtml(r, '大運', c.daiun, 'この10年（大運' + (c.daiun.name ? ' ' + c.daiun.name : '') + '）');
           h += '</div>';
         }
         if (c.ryunen) {
-          h += '<div class="unki-block"><h3>' + unkiHeading('year', c.ryunen, r) + qTip('ryunen', '流年') + '</h3>' + unkiBody(c.ryunen.stemStar, c.ryunen.juniun, c.ryunen.name);
+          h += '<div class="unki-block"><h3>' + unkiHeading('year', c.ryunen, r) + qTip('ryunen', '流年') + '</h3>' + unkiBody(c.ryunen.stemStar, c.ryunen.juniun, c.ryunen.name, illustImg(c.ryunen.stemStar));
           h += luckRelHtml(r, '流年', c.ryunen, '今年（' + ryunenYear(r) + (c.ryunen.name ? ' ' + c.ryunen.name : '') + '）');
           h += '</div>';
         }
         if (c.ryugetsu) {
-          h += '<div class="unki-block"><h3>' + unkiHeading('month', c.ryugetsu, r) + qTip('ryugetsu', '月運') + '</h3>' + unkiBody(c.ryugetsu.stemStar, c.ryugetsu.juniun, c.ryugetsu.name);
+          h += '<div class="unki-block"><h3>' + unkiHeading('month', c.ryugetsu, r) + qTip('ryugetsu', '月運') + '</h3>' + unkiBody(c.ryugetsu.stemStar, c.ryugetsu.juniun, c.ryugetsu.name, illustImg(c.ryugetsu.stemStar));
           h += luckRelHtml(r, '流月', c.ryugetsu, '今月');
           h += '</div>';
         }
         if (c.ryujitsu) {
           if (c.ryunen && c.ryujitsu.name === c.ryunen.name) {
-            h += '<div class="unki-block"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3><p>今日は、今年の流れの中で、目の前のひとつに取り組む日です。ひとつ終えたら、小さく区切りをつけましょう。</p></div>';
+            h += '<div class="unki-block"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3>' + junImg(c.ryujitsu.juniun) + illustImg(c.ryujitsu.stemStar) + '<p>今日は、今年の流れの中で、目の前のひとつに取り組む日です。ひとつ終えたら、小さく区切りをつけましょう。</p></div>';
           } else {
-            h += '<div class="unki-block"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3>' + unkiBody(c.ryujitsu.stemStar, c.ryujitsu.juniun, c.ryujitsu.name) + '</div>';
+            h += '<div class="unki-block"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3>' + unkiBody(c.ryujitsu.stemStar, c.ryujitsu.juniun, c.ryujitsu.name, illustImg(c.ryujitsu.stemStar)) + '</div>';
           }
         }
         h += '</section>';
@@ -2318,7 +2341,7 @@
     var closeEl = ev.target.closest && ev.target.closest('#zukanClose, .zukan-close, .zukan-close-link');
     if (closeEl) { ev.preventDefault(); closeZukan(); return; }
     var a = ev.target.closest && ev.target.closest('a');
-    if (!a) return;
+    if (!a || a.classList.contains('term-fig-link')) return;
     var href = a.getAttribute('href') || '';
     var hash = zukanHashOf(href);
     if (href.indexOf('zukan.html') === 0 || isZukanHash(hash)) {
