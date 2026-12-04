@@ -122,6 +122,54 @@
     blk('おすすめの過ごし方', tips);
     return h;
   }
+  function todayShortCard(r) {
+    var day = r.current && r.current.ryujitsu;
+    if (!day) return '';
+    var short = T.todayShort;
+    var starName = day.stemStar;
+    var star = short.star[starName];
+    var un = short.un[day.juniun];
+    var elem = S.STEM_ELEM[day.name.charAt(0)];
+    var count = r.gogyo[elem];
+    var lucky = short.lucky[elem];
+    var effect;
+    if (count === 0) {
+      var fill = short.fill[elem];
+      effect = 'ふだん届きにくい' + elem + 'の気（' + fill.power + '）も流れ込み、' + fill.end;
+    } else {
+      effect = (count >= 3 ? short.plenty : short.normal).replace('{el}', elem).replace('{star}', starName);
+    }
+    var dayOfMonth = r.input.target.d;
+    return '<section class="card" id="today-card"><h2>今日のあなた</h2>' +
+      '<p>今日は「' + esc(starName + '（' + T.termYomi[starName] + '）') + '」という、' +
+      esc(star.short + '星の日。' + effect) + '</p><p>' + esc(un.tone + '、' + un.end) + '</p>' +
+      '<p>' + esc(star.action) + '</p>' +
+      '<p>ラッキーカラー：' + esc(lucky.color.join('・')) +
+      '／ラッキーアイテム：' + esc(lucky.items[dayOfMonth % lucky.items.length]) + '</p>' +
+      '<p><a href="#today-detail">詳しい今日の運勢はこちら</a></p></section>';
+  }
+  function dayDetailBody(r, day) {
+    var elem = S.STEM_ELEM[day.name.charAt(0)];
+    var dayElem = S.STEM_ELEM[r.dayStem];
+    var key = balanceKeyFor(elem, dayElem, r.gogyo[elem]);
+    var balanceLine = T.todayDetail.balanceLines[key]
+      .replace(/\{五行\}/g, elem)
+      .replace(/\{自分の五行\}/g, dayElem);
+    var sents = splitSentences(tsuUn(day.stemStar));
+    var intro = sents.shift();
+    var tips = [], care = [];
+    sents.forEach(function (sentence) {
+      (CARE_RE.test(sentence) ? care : tips).push(sentence);
+    });
+    var h = junImg(day.juniun) + illustImg(day.stemStar) +
+      '<h4>どんな日？</h4><p>今日の干支は' + kanshiYomi(day.name) +
+      '、星は' + ty(day.stemStar) + 'です。' + esc(intro) + '</p>' +
+      '<h4>あなたのバランスへの効き</h4><p>' + esc(balanceLine) + '</p>' +
+      parasHtml(junUn(day.juniun));
+    if (tips.length) h += '<h4>おすすめの過ごし方</h4>' + parasHtml(tips.join(''));
+    if (care.length) h += '<h4>気をつけること</h4>' + parasHtml(care.join(''));
+    return h;
+  }
   var BRANCH_BODY_STEM = { 子: '壬', 丑: '己', 寅: '甲', 卯: '乙', 辰: '戊', 巳: '丁', 午: '丙', 未: '己', 申: '庚', 酉: '辛', 戌: '戊', 亥: '癸' };
   function mod60app(x) { var m = ((x % 60) + 60) % 60; return m === 0 ? 60 : m; }
   function daiunTo100(r, fromAge, toAge) {
@@ -496,6 +544,14 @@
   }
 
   var SHENG_NEXT = { 木: '火', 火: '土', 土: '金', 金: '水', 水: '木' };
+  function balanceKeyFor(elem, dayElem, count) {
+    if (count === 0) return 'zero';
+    if (count >= 3) return 'many';
+    if (elem === dayElem) return 'same';
+    if (SHENG_NEXT[elem] === dayElem) return 'feed';
+    if (SHENG_NEXT[dayElem] === elem) return 'born';
+    return 'angle';
+  }
   var KE_PAIRS = [['木', '土'], ['土', '水'], ['水', '火'], ['火', '金'], ['金', '木']];
   function isShengAdj(a, b) { return SHENG_NEXT[a] === b || SHENG_NEXT[b] === a; }
   function gogyoBalanceItems(r, points, levels) {
@@ -1303,13 +1359,7 @@
           angle: '{五行}の気は、{自分の五行}の気をもつあなたに、少し違う角度から働きかけてくれます。新しい視点やけじめをもたらして、自分の形を整えるきっかけになります。'
         };
         var dayElemF = balance.dayElem;
-        var balanceKeyF;
-        if (balance.count === 0) balanceKeyF = 'zero';
-        else if (balance.count >= 3) balanceKeyF = 'many';
-        else if (elem === dayElemF) balanceKeyF = 'same';
-        else if (SHENG_NEXT[elem] === dayElemF) balanceKeyF = 'feed';
-        else if (SHENG_NEXT[dayElemF] === elem) balanceKeyF = 'born';
-        else balanceKeyF = 'angle';
+        var balanceKeyF = balanceKeyFor(elem, dayElemF, balance.count);
         var balanceLineF = (balanceLinesF[balanceKeyF] || '')
           .replace(/\{五行\}/g, elem)
           .replace(/\{自分の五行\}/g, dayElemF);
@@ -1867,6 +1917,7 @@
     h += '<div class="chapter" id="ch-intro">';
     h += reassureHtml();
     h += summaryHtml(r);
+    h += todayShortCard(r);
     if (hasSetsuiriTimeNote(r.input)) h += setsuiriTimeNoteHtml('setsuiri-time-note');
     h += '</div>';
 
@@ -1946,9 +1997,9 @@
         }
         if (c.ryujitsu) {
           if (c.ryunen && c.ryujitsu.name === c.ryunen.name) {
-            h += '<div class="unki-block"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3>' + junImg(c.ryujitsu.juniun) + illustImg(c.ryujitsu.stemStar) + '<p>今日は、今年の流れの中で、目の前のひとつに取り組む日です。ひとつ終えたら、小さく区切りをつけましょう。</p></div>';
+            h += '<div class="unki-block" id="today-detail"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3>' + junImg(c.ryujitsu.juniun) + illustImg(c.ryujitsu.stemStar) + '<p>今日は、今年の流れの中で、目の前のひとつに取り組む日です。ひとつ終えたら、小さく区切りをつけましょう。</p></div>';
           } else {
-            h += '<div class="unki-block"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3>' + unkiBody(c.ryujitsu.stemStar, c.ryujitsu.juniun, c.ryujitsu.name, illustImg(c.ryujitsu.stemStar)) + '</div>';
+            h += '<div class="unki-block" id="today-detail"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3>' + dayDetailBody(r, c.ryujitsu) + '</div>';
           }
         }
         h += '</section>';
