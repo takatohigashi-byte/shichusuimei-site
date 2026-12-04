@@ -1911,8 +1911,8 @@
     resetSeenIkashi();
     h += '<div class="chapter" id="ch-intro">';
     h += reassureHtml();
-    h += summaryHtml(r);
     h += todayShortCard(r);
+    h += summaryHtml(r);
     if (hasSetsuiriTimeNote(r.input)) h += setsuiriTimeNoteHtml('setsuiri-time-note');
     h += '</div>';
 
