@@ -99,30 +99,20 @@
   function parasHtml(s) {
     return splitSentences(s).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('');
   }
-  var CARE_RE = /たら|ときは|すぎ|ひと呼吸|注意|確認|ペース配分|休息|余裕|おいて|整え|見直|過ぎない|押さえ/;
   function periodDetailBody(r, item) {
-    var elem = S.STEM_ELEM[item.name.charAt(0)];
-    var dayElem = S.STEM_ELEM[r.dayStem];
-    var key = balanceKeyFor(elem, dayElem, r.gogyo[elem]);
-    var balanceLine = T.periodBalanceLines[key]
-      .replace(/\{五行\}/g, elem)
-      .replace(/\{自分の五行\}/g, dayElem);
+    var parts = periodAdviceParts(r, item.stemStar, item.juniun);
     var sents = dedupSentences(tsuUn(item.stemStar));
     var intro = sents.shift();
-    var care = [], tips = [];
-    sents.forEach(function (sentence) {
-      (CARE_RE.test(sentence) ? care : tips).push(sentence);
-    });
     var extraIllust = item === r.current.daiun
       ? illustImg(item.name.charAt(1), 'jun-illust sub')
       : illustImg(item.stemStar);
     var h = junImg(item.juniun) + extraIllust +
       '<h4>どんな時期？</h4><p>この時期の干支は' + kanshiYomi(item.name) +
       '、星は' + ty(item.stemStar) + 'です。' + esc(intro) + '</p>' +
-      '<h4>あなたのバランスへの効き</h4><p>' + esc(balanceLine) + '</p>' +
-      parasHtml(junUn(item.juniun));
-    if (care.length) h += '<h4>気をつけること</h4>' + parasHtml(care.join(''));
-    if (tips.length) h += '<h4>おすすめの過ごし方</h4>' + parasHtml(tips.join(''));
+      '<h4>あなたのバランスへの効き</h4><p>' + esc(parts.balanceText) + '</p>' +
+      '<h4>十二運の読み</h4>' + parasHtml(junUn(item.juniun)) +
+      '<h4>おすすめの過ごし方</h4>' + parasHtml(parts.advice) +
+      '<h4>気をつけること</h4>' + parasHtml(parts.care);
     return h;
   }
   function todayShortCard(r) {
@@ -133,14 +123,16 @@
     var star = short.star[starName];
     var un = short.un[day.juniun];
     var elem = S.STEM_ELEM[day.name.charAt(0)];
-    var count = r.gogyo[elem];
+    var group = STAR_GROUP[starName];
+    var count = r.groups[group].count;
     var lucky = short.lucky[elem];
     var effect;
     if (count === 0) {
-      var fill = short.fill[elem];
-      effect = 'ふだん届きにくい' + elem + 'の気（' + fill.power + '）も流れ込み、' + fill.end;
+      effect = short.fill[group].replace(/\{star\}/g, starName);
+    } else if (count >= 3) {
+      effect = short.plenty.replace(/\{group\}/g, group).replace(/\{star\}/g, starName);
     } else {
-      effect = (count >= 3 ? short.plenty : short.normal).replace('{el}', elem).replace('{star}', starName);
+      effect = short.normal.replace(/\{group\}/g, group).replace(/\{star\}/g, starName);
     }
     var dayOfMonth = r.input.target.d;
     return '<section class="card" id="today-card"><h2>今日のあなた</h2>' +
@@ -152,25 +144,16 @@
       '<p><a href="#today-detail">詳しい今日の運勢はこちら</a></p></section>';
   }
   function dayDetailBody(r, day) {
-    var elem = S.STEM_ELEM[day.name.charAt(0)];
-    var dayElem = S.STEM_ELEM[r.dayStem];
-    var key = balanceKeyFor(elem, dayElem, r.gogyo[elem]);
-    var balanceLine = T.todayDetail.balanceLines[key]
-      .replace(/\{五行\}/g, elem)
-      .replace(/\{自分の五行\}/g, dayElem);
+    var parts = periodAdviceParts(r, day.stemStar, day.juniun);
     var sents = splitSentences(tsuUn(day.stemStar));
     var intro = sents.shift();
-    var tips = [], care = [];
-    sents.forEach(function (sentence) {
-      (CARE_RE.test(sentence) ? care : tips).push(sentence);
-    });
     var h = junImg(day.juniun) + illustImg(day.stemStar) +
       '<h4>どんな日？</h4><p>今日の干支は' + kanshiYomi(day.name) +
       '、星は' + ty(day.stemStar) + 'です。' + esc(intro) + '</p>' +
-      '<h4>あなたのバランスへの効き</h4><p>' + esc(balanceLine) + '</p>' +
-      parasHtml(junUn(day.juniun));
-    if (tips.length) h += '<h4>おすすめの過ごし方</h4>' + parasHtml(tips.join(''));
-    if (care.length) h += '<h4>気をつけること</h4>' + parasHtml(care.join(''));
+      '<h4>あなたのバランスへの効き</h4><p>' + esc(parts.balanceText) + '</p>' +
+      '<h4>十二運の読み</h4>' + parasHtml(junUn(day.juniun)) +
+      '<h4>おすすめの過ごし方</h4>' + parasHtml(parts.advice) +
+      '<h4>気をつけること</h4>' + parasHtml(parts.care);
     return h;
   }
   var BRANCH_BODY_STEM = { 子: '壬', 丑: '己', 寅: '甲', 卯: '乙', 辰: '戊', 巳: '丁', 午: '丙', 未: '己', 申: '庚', 酉: '辛', 戌: '戊', 亥: '癸' };
@@ -554,6 +537,26 @@
     if (SHENG_NEXT[elem] === dayElem) return 'feed';
     if (SHENG_NEXT[dayElem] === elem) return 'born';
     return 'angle';
+  }
+  // 通変星→十神グループの対応（敗財は劫財と同じく比劫）。時期の鑑定の組み立て用。
+  var STAR_GROUP = { 比肩: '比劫', 劫財: '比劫', 敗財: '比劫', 食神: '食傷', 傷官: '食傷', 偏財: '財星', 正財: '財星', 偏官: '官星', 正官: '官星', 偏印: '印星', 印綬: '印星' };
+  function groupLevel(count) { return count === 0 ? 'zero' : count >= 3 ? 'many' : 'few'; }
+  // 時期の鑑定（大運・今年・今月・詳しい今日）の共通部品。バランスへの効き・過ごし方・気をつけることを組み立てる。
+  // 十二運のエネルギー段階は T.juniunEnergy（texts.js の1か所の表）から引く。
+  function periodAdviceParts(r, stemStar, juniun) {
+    var group = STAR_GROUP[stemStar];
+    var count = r.groups[group].count;
+    var level = groupLevel(count);
+    var balanceText = (T.periodBalanceStar[group][level] || '')
+      .replace(/\{star\}/g, stemStar).replace(/\{n\}/g, String(count));
+    var energy = (T.juniunEnergy && T.juniunEnergy[juniun]) || 'mid';
+    var dirText = (T.adviceDirection[group][level] || '')
+      .replace(/\{star\}/g, group).replace(/\{n\}/g, String(count));
+    var energyText = T.adviceEnergy[energy] || { do: '', care: '' };
+    var dirSents = splitSentences(dirText);
+    var advice = (level === 'many' ? (dirSents[0] || dirText) : dirText) + energyText.do;
+    var care = level === 'many' ? ((dirSents[1] || '') + energyText.care) : energyText.care;
+    return { group: group, count: count, level: level, balanceText: balanceText, advice: advice, care: care };
   }
   var KE_PAIRS = [['木', '土'], ['土', '水'], ['水', '火'], ['火', '金'], ['金', '木']];
   function isShengAdj(a, b) { return SHENG_NEXT[a] === b || SHENG_NEXT[b] === a; }
