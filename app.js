@@ -756,8 +756,7 @@
     return s + '</g>';
   }
   function dayTag(p, text) {
-    var deg = (p.a + Math.PI) * 180 / Math.PI + 58, rad = deg * Math.PI / 180, dist = p.r + 16;
-    var c = [p.x + dist * Math.cos(rad), p.y + dist * Math.sin(rad)];
+    var c = [p.x, p.y - p.r - 16];
     var fs = 9, w = String(text).length * fs + 14, h = 15;
     var x = Math.max(2, Math.min(358 - w, c[0] - w / 2)), y = Math.max(2, Math.min(348 - h, c[1] - h / 2));
     return '<g>' +
