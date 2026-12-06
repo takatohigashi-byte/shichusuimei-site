@@ -149,7 +149,7 @@
       '<div class="today-hero-name">' + esc(starName) + '<span class="today-hero-yomi">（' + esc(T.termYomi[starName]) + '）</span></div>' +
       '<p>今日は「' + esc(starName) + '」という、' +
       esc(star.short + '星の日。' + effect) + '</p>' +
-      '<div class="today-jun-row"><img class="today-jun-img" src="img/juniun-' + (JUN_ROMAJI[day.juniun] || 'zetsu') + '.webp" alt="' + esc(day.juniun) + 'のイラスト"><p>' + esc(stageFirst) + esc(un.tone + '、' + un.end) + '</p></div>' +
+      '<div class="today-jun-row"><img class="today-jun-img" src="img/junmotif-' + (JUN_ROMAJI[day.juniun] || 'zetsu') + '.webp" alt="' + esc(day.juniun) + 'のイラスト"><p>' + esc(stageFirst) + esc(un.tone + '、' + un.end) + '</p></div>' +
       '<p>' + esc(star.action) + '</p>' +
       '<div class="today-lucky"><span class="today-lucky-badge">ラッキーカラー：' + esc(lucky.color.join('・')) + '</span>' +
       '<span class="today-lucky-badge">ラッキーアイテム：' + esc(lucky.items[dayOfMonth % lucky.items.length]) + '</span></div>' +
