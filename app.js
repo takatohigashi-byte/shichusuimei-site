@@ -25,12 +25,6 @@
   function tsuUn(star) { var o = T.tsuhen[star]; return o ? o.un : ''; }
   function junText(j) { var o = T.juniun[j]; return o ? '（' + o.stage + '）' + o.text : ''; }
   function junUn(j) { var o = T.juniun[j]; return o ? o.un : ''; }
-  // 用語イラストの表示対象と zukan.html の t- アンカーの共通部分。
-  var zukanIllustratedTerms = new Set([
-    '甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥',
-    '比肩', '劫財', '敗財', '食神', '傷官', '偏財', '正財', '偏官', '正官', '偏印', '印綬',
-    '長生', '沐浴', '冠帯', '建禄', '帝旺', '衰', '病', '死', '墓', '絶', '胎', '養'
-  ]);
   var termMotifs = new Map([
     ['比肩', 'star-hiken'], ['劫財', 'star-gozai'], ['食神', 'star-shokushin'],
     ['傷官', 'star-shokan'], ['偏財', 'star-henzai'], ['正財', 'star-seizai'],
@@ -40,6 +34,38 @@
     ['帝旺', 'junmotif-teiou'], ['衰', 'junmotif-sui'], ['病', 'junmotif-byo'],
     ['死', 'junmotif-shi'], ['墓', 'junmotif-bo'], ['絶', 'junmotif-zetsu'],
     ['胎', 'junmotif-tai'], ['養', 'junmotif-yo'],
+    ['甲', 'kan-kinoe'], ['乙', 'kan-kinoto'], ['丙', 'kan-hinoe'],
+    ['丁', 'kan-hinoto'], ['戊', 'kan-tsuchinoe'], ['己', 'kan-tsuchinoto'],
+    ['庚', 'kan-kanoe'], ['辛', 'kan-kanoto'], ['壬', 'kan-mizunoe'],
+    ['癸', 'kan-mizunoto'],
+    ['子', 'shi-ne'], ['丑', 'shi-ushi'], ['寅', 'shi-tora'],
+    ['卯', 'shi-u'], ['辰', 'shi-tatsu'], ['巳', 'shi-mi'],
+    ['午', 'shi-uma'], ['未', 'shi-hitsuji'], ['申', 'shi-saru'],
+    ['酉', 'shi-tori'], ['戌', 'shi-inu'], ['亥', 'shi-i'],
+    ['木', 'gogyo-moku'], ['火', 'gogyo-ka'], ['土', 'gogyo-do'],
+    ['金', 'gogyo-kin'], ['水', 'gogyo-sui'], ['相生', 'gogyo-sosei'],
+    ['相剋', 'gogyo-sokoku'],
+    ['干合', 'go-kango'], ['支合', 'go-shigo'], ['半会', 'go-hankai'],
+    ['三合局', 'go-sangokyoku'], ['三局', 'go-sangokyoku'], ['冲', 'go-chu'],
+    ['刑', 'go-kei'], ['害', 'go-gai'], ['破', 'go-ha'],
+    ['天戦地冲', 'go-tensen'],
+    ['命式', 'term-meishiki'], ['日干', 'term-nikkan'], ['大運', 'term-daiun'],
+    ['流年', 'term-ryunen'], ['流月', 'term-ryugetsu'], ['蔵干', 'term-zokan'],
+    ['納音', 'term-nayin'], ['空亡', 'term-kubo'], ['月令', 'term-getsurei'],
+    ['天乙貴人', 'term-tenitsu'], ['天徳貴人', 'term-tentoku'], ['天徳合', 'term-tentokugo'],
+    ['命宮', 'term-meiku'], ['節入り', 'term-setsuiri'], ['蔵干判定日数', 'term-zokandays'],
+    ['元命', 'term-genmei'], ['格局', 'term-kakkyoku'], ['羊刃', 'term-yojin'],
+    ['七殺', 'star-henkan'],
+    ['海中金', 'nayin-01'], ['爐中火', 'nayin-02'], ['大林木', 'nayin-03'],
+    ['路傍土', 'nayin-04'], ['剣鋒金', 'nayin-05'], ['山頭火', 'nayin-06'],
+    ['澗下水', 'nayin-07'], ['城頭土', 'nayin-08'], ['白鑞金', 'nayin-09'],
+    ['楊柳木', 'nayin-10'], ['泉中水', 'nayin-11'], ['屋上土', 'nayin-12'],
+    ['霹靂火', 'nayin-13'], ['松柏木', 'nayin-14'], ['長流水', 'nayin-15'],
+    ['沙中金', 'nayin-16'], ['山下火', 'nayin-17'], ['平地木', 'nayin-18'],
+    ['壁上土', 'nayin-19'], ['金箔金', 'nayin-20'], ['覆燈火', 'nayin-21'],
+    ['天河水', 'nayin-22'], ['大駅土', 'nayin-23'], ['釵釧金', 'nayin-24'],
+    ['桑柘木', 'nayin-25'], ['大渓水', 'nayin-26'], ['沙中土', 'nayin-27'],
+    ['天上火', 'nayin-28'], ['石榴木', 'nayin-29'], ['大海水', 'nayin-30'],
   ]);
   function illustImg(name, cls) {
     var motif = termMotifs.get(name);
@@ -48,7 +74,7 @@
       : window.ILLUST && window.ILLUST[name];
     if (!artwork) return '';
     if (cls === 'gogyo-illust') return '<span class="' + cls + '" aria-hidden="true">' + artwork + '</span>';
-    if (zukanIllustratedTerms.has(name)) {
+    if (motif) {
       artwork = '<a class="term-fig-link" href="zukan.html#t-' + encodeURIComponent(name) +
         '" aria-label="' + esc(name) + '">' + artwork + '</a>';
     }
