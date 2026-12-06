@@ -139,13 +139,18 @@
       effect = short.normal.replace(/\{group\}/g, group).replace(/\{star\}/g, starName);
     }
     var dayOfMonth = r.input.target.d;
-    return '<section class="card" id="today-card"><h2>今日のあなた</h2>' +
-      '<p>今日は「' + esc(starName + '（' + T.termYomi[starName] + '）') + '」という、' +
-      esc(star.short + '星の日。' + effect) + '</p><p>' + esc(un.tone + '、' + un.end) + '</p>' +
+    // デザインは案C（白ガラス＋星イラスト主役、東さん決定 2026-12-06）。十神と十二運の両方を明示し、「詳しくは」はボタンにする
+    var stageFirst = splitSentences(T.juniunStageIntro[day.juniun])[0] || '';
+    return '<section class="card today-hero" id="today-card"><h2>今日のあなた</h2>' +
+      '<div class="today-hero-illust">' + illustImg(starName, 'today-hero-img') + '</div>' +
+      '<div class="today-hero-name">' + esc(starName) + '<span class="today-hero-yomi">（' + esc(T.termYomi[starName]) + '）</span></div>' +
+      '<p>今日は「' + esc(starName) + '」という、' +
+      esc(star.short + '星の日。' + effect) + '</p>' +
+      '<p>' + esc(stageFirst) + esc(un.tone + '、' + un.end) + '</p>' +
       '<p>' + esc(star.action) + '</p>' +
-      '<p>ラッキーカラー：' + esc(lucky.color.join('・')) +
-      '／ラッキーアイテム：' + esc(lucky.items[dayOfMonth % lucky.items.length]) + '</p>' +
-      '<p><a href="#today-detail">詳しい今日の運勢はこちら</a></p></section>';
+      '<div class="today-lucky"><span class="today-lucky-badge">ラッキーカラー：' + esc(lucky.color.join('・')) + '</span>' +
+      '<span class="today-lucky-badge">ラッキーアイテム：' + esc(lucky.items[dayOfMonth % lucky.items.length]) + '</span></div>' +
+      '<a class="today-detail-btn" href="#today-detail">詳しい今日の運勢はこちら</a></section>';
   }
   function dayDetailBody(r, day) {
     var parts = periodAdviceParts(r, day.stemStar, day.juniun);
