@@ -141,12 +141,13 @@
     var dayOfMonth = r.input.target.d;
     // デザインは案C（白ガラス＋星イラスト主役、東さん決定 2026-12-06）。十神と十二運の両方を明示し、「詳しくは」はボタンにする
     var stageFirst = splitSentences(T.juniunStageIntro[day.juniun])[0] || '';
+    var JUN_ROMAJI = { '長生': 'chosei', '沐浴': 'mokuyoku', '冠帯': 'kantai', '建禄': 'kenroku', '帝旺': 'teiou', '衰': 'sui', '病': 'byo', '死': 'shi', '墓': 'bo', '絶': 'zetsu', '胎': 'tai', '養': 'yo' };
     return '<section class="card today-hero" id="today-card"><h2>今日のあなた</h2>' +
-      '<div class="today-hero-illust">' + illustImg(starName, 'today-hero-img') + '</div>' +
+      '<div class="today-hero-illust"><img class="today-star-img" src="img/today-star.webp" alt="今日の星のイラスト"></div>' +
       '<div class="today-hero-name">' + esc(starName) + '<span class="today-hero-yomi">（' + esc(T.termYomi[starName]) + '）</span></div>' +
       '<p>今日は「' + esc(starName) + '」という、' +
       esc(star.short + '星の日。' + effect) + '</p>' +
-      '<p>' + esc(stageFirst) + esc(un.tone + '、' + un.end) + '</p>' +
+      '<div class="today-jun-row"><img class="today-jun-img" src="img/juniun-' + (JUN_ROMAJI[day.juniun] || 'zetsu') + '.webp" alt="' + esc(day.juniun) + 'のイラスト"><p>' + esc(stageFirst) + esc(un.tone + '、' + un.end) + '</p></div>' +
       '<p>' + esc(star.action) + '</p>' +
       '<div class="today-lucky"><span class="today-lucky-badge">ラッキーカラー：' + esc(lucky.color.join('・')) + '</span>' +
       '<span class="today-lucky-badge">ラッキーアイテム：' + esc(lucky.items[dayOfMonth % lucky.items.length]) + '</span></div>' +
