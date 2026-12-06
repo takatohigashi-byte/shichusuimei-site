@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -26 360 376" role="img" aria-labelledby="title desc">
+  <title id="title">五行で見る十神の関係図</title>
+  <desc id="desc">「あなた（日干）」の目印が付いた比劫から時計回りに食傷、財星、官星、印星が並びます。相生はピンクの弧の矢印、相剋は紫の点線の矢印です。</desc>
+  <defs>
+    <marker id="sosei" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#ee8fb3"/></marker>
+    <marker id="sokoku" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#b9a3e3"/></marker>
+  </defs>
+  <rect width="360" height="350" fill="#fff"/>
+  <g stroke="#c9b6ee" stroke-width="1.6" stroke-dasharray="4 4">
+    <line x1="190.2" y1="96.4" x2="227.7" y2="211.7" marker-end="url(#sokoku)"/>
+    <line x1="248.4" y1="153.5" x2="150.3" y2="224.7" marker-end="url(#sokoku)"/>
+    <line x1="212.1" y1="226.5" x2="114" y2="155.3" marker-end="url(#sokoku)"/>
+    <line x1="131.4" y1="214.5" x2="168.9" y2="99.2" marker-end="url(#sokoku)"/>
+    <line x1="117.9" y1="134.1" x2="239.1" y2="134.1" marker-end="url(#sokoku)"/>
+  </g>
+  <g fill="none" stroke="#f2a7c3" stroke-width="2.6">
+    <path d="M213.3 70.7 A100 100 0 0 1 258.1 102.6" marker-end="url(#sosei)"/>
+    <path d="M280.0 167.6 A100 100 0 0 1 263.5 220.0" marker-end="url(#sosei)"/>
+    <path d="M208.4 260.9 A100 100 0 0 1 153.5 261.4" marker-end="url(#sosei)"/>
+    <path d="M97.6 221.7 A100 100 0 0 1 80.1 169.6" marker-end="url(#sosei)"/>
+    <path d="M100.6 104.2 A100 100 0 0 1 144.8 71.4" marker-end="url(#sosei)"/>
+  </g>
+  <g font-family="Hiragino Sans, Yu Gothic, Noto Sans CJK JP, Meiryo, sans-serif" text-anchor="middle" fill="#4a3b47">
+    <g>
+      <circle cx="180.0" cy="65.0" r="29" fill="#9fdcc0" stroke="#9fdcc0" stroke-width="2"/>
+      <text x="180.0" y="65.0" dominant-baseline="central" font-size="19" font-weight="700">比劫</text>
+      <text x="180" y="27" font-size="12" font-weight="600">比肩・劫財（敗財）</text>
+    </g>
+    <g>
+      <circle cx="275.1" cy="134.1" r="29" fill="#f7a3bf" stroke="#f7a3bf" stroke-width="2"/>
+      <text x="275.1" y="134.1" dominant-baseline="central" font-size="19" font-weight="700">食傷</text>
+      <text x="284" y="94" font-size="12" font-weight="600">食神・傷官</text>
+    </g>
+    <g>
+      <circle cx="238.8" cy="245.9" r="29" fill="#f5cf94" stroke="#f5cf94" stroke-width="2"/>
+      <text x="238.8" y="245.9" dominant-baseline="central" font-size="19" font-weight="700">財星</text>
+      <text x="239" y="295" font-size="12" font-weight="600">偏財・正財</text>
+    </g>
+    <g>
+      <circle cx="121.2" cy="245.9" r="29" fill="#eedc8c" stroke="#eedc8c" stroke-width="2"/>
+      <text x="121.2" y="245.9" dominant-baseline="central" font-size="19" font-weight="700">官星</text>
+      <text x="121" y="295" font-size="12" font-weight="600">偏官・正官</text>
+    </g>
+    <g>
+      <circle cx="84.9" cy="134.1" r="29" fill="#a8cdf2" stroke="#a8cdf2" stroke-width="2"/>
+      <text x="84.9" y="134.1" dominant-baseline="central" font-size="19" font-weight="700">印星</text>
+      <text x="76" y="94" font-size="12" font-weight="600">偏印・印綬</text>
+    </g>
+    <rect x="134.5" y="-24" width="91" height="18" rx="9" fill="#ffe3ee" stroke="#f24e94" stroke-width="1.2"/>
+    <text x="180" y="-11" font-size="11" font-weight="700" fill="#a7416b">あなた（日干）</text>
+    <g font-size="11">
+      <path d="M107 313 Q119 307 131 313" fill="none" stroke="#f2a7c3" stroke-width="2.6" marker-end="url(#sosei)"/>
+      <text x="154" y="316">相生</text>
+      <line x1="190" y1="312" x2="215" y2="312" stroke="#c9b6ee" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#sokoku)"/>
+      <text x="238" y="316">相剋</text>
+      
+    </g>
+  </g>
+</svg>
