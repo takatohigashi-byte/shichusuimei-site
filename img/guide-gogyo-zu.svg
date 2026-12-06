@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 574" role="img" aria-labelledby="title" font-family="'Zen Maru Gothic','Hiragino Maru Gothic ProN','Noto Sans CJK JP','Noto Sans JP',sans-serif" fill="#4a3b47" xml:lang="ja">
+  <title id="title">五行バランス図の見方</title>
+  <rect width="780" height="574" rx="20" fill="#fff7fa"/>
+  <text x="24" y="40" font-size="20" font-weight="700">五行バランス図の見方</text>
+  <rect x="236" y="22" width="42" height="23" rx="11.5" fill="#ffe3ee"/>
+  <text x="257" y="37" text-anchor="middle" font-size="11" font-weight="700" fill="#f24e94">見本</text>
+  <g fill="none" stroke="#e87fa6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M204 103L265.4 180"/>
+    <path d="M204 213L272.6 208"/>
+    <path d="M576 138H383"/>
+    <path d="M576 273H545L491.7 247"/>
+    <path d="M258 331H296L320 300"/>
+  </g>
+  <svg x="215" y="52" width="360" height="350" viewBox="0 0 360 350" role="img" aria-label="五行図">
+  <defs>
+  <marker id="g1S" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+  <path d="M0,0 L10,5 L0,10 z" fill="#ee8fb3"/>
+  </marker>
+  <marker id="g1K" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+  <path d="M0,0 L10,5 L0,10 z" fill="#b9a3e3"/>
+  </marker>
+  </defs>
+  <line x1="188.7" y1="91.6" x2="230.7" y2="221.2" stroke="#c9b6ee" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#g1K)"/>
+  <line x1="256.5" y1="147.6" x2="138.2" y2="233.6" stroke="#c9b6ee" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#g1K)"/>
+  <line x1="220.2" y1="232.4" x2="118.1" y2="158.2" stroke="#c9b6ee" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#g1K)"/>
+  <line x1="126.8" y1="228.8" x2="170.4" y2="94.5" stroke="#c9b6ee" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#g1K)"/>
+  <line x1="122.9" y1="134.1" x2="249.1" y2="134.1" stroke="#c9b6ee" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#g1K)"/>
+  <path d="M208.6 69.2 A100 100 0 0 1 264.0 110.7" fill="none" stroke="#f2a7c3" stroke-width="2.6" marker-end="url(#g1S)"/>
+  <path d="M279.7 157.6 A100 100 0 0 1 257.6 228.1" fill="none" stroke="#f2a7c3" stroke-width="2.6" marker-end="url(#g1S)"/>
+  <path d="M217.9 257.6 A100 100 0 0 1 139.4 256.4" fill="none" stroke="#f2a7c3" stroke-width="2.6" marker-end="url(#g1S)"/>
+  <path d="M107.0 233.3 A100 100 0 0 1 80.5 174.6" fill="none" stroke="#f2a7c3" stroke-width="2.6" marker-end="url(#g1S)"/>
+  <path d="M103.8 100.3 A100 100 0 0 1 149.5 69.8" fill="none" stroke="#f2a7c3" stroke-width="2.6" marker-end="url(#g1S)"/>
+  <circle cx="180.0" cy="65.0" r="24" fill="#eedc8c" stroke="#eedc8c" stroke-width="2"/>
+  <text x="180.0" y="62.1" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a3b47">比劫</text>
+  <text x="180.0" y="73.9" text-anchor="middle" font-size="8" fill="#4a3b47">（金）</text>
+  <circle cx="176.5" cy="79.4" r="2.3" fill="#4a3b47"/>
+  <circle cx="183.5" cy="79.4" r="2.3" fill="#4a3b47"/>
+  <g transform="translate(140.2,41.9)">
+  <circle r="9" fill="#fffef9" stroke="#c43ad4" stroke-width="1.5"/>
+  <path d="M-4.4 -4.4 L4.4 4.4 M4.4 -4.4 L-4.4 4.4" fill="none" stroke="#c43ad4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(157.1,25.1)">
+  <circle r="9" fill="#fffef9" stroke="#f24e94" stroke-width="1.5"/>
+  <path d="M-5 0 H5 M0 -5 V5" fill="none" stroke="#f24e94" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(191.9,20.6)">
+  <circle r="9" fill="#fffef9" stroke="#0ea886" stroke-width="1.5"/>
+  <path d="M0 -5.3 L5.4 4.3 L-5.4 4.3 Z" fill="none" stroke="#0ea886" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(212.4,32.4)">
+  <circle r="9" fill="#fffef9" stroke="#0ea886" stroke-width="1.5"/>
+  <path d="M0 -5.3 L5.4 4.3 L-5.4 4.3 Z" fill="none" stroke="#0ea886" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g>
+  <rect x="125.6" y="78.7" width="41" height="15" rx="7.5" fill="#ffe3ee" stroke="#f24e94" stroke-width="1.2"/>
+  <text x="146.1" y="89.5" text-anchor="middle" font-size="9" font-weight="700" fill="#c45a86">あなた</text>
+  </g>
+  <circle cx="275.1" cy="134.1" r="19" fill="#a8cdf2" stroke="#a8cdf2" stroke-width="2"/>
+  <text x="275.1" y="131.8" text-anchor="middle" font-size="11" font-weight="bold" fill="#4a3b47">食傷</text>
+  <text x="275.1" y="141.1" text-anchor="middle" font-size="7" fill="#4a3b47">（水）</text>
+  <circle cx="275.1" cy="145.5" r="2.3" fill="#4a3b47"/>
+  <g transform="translate(314.6,145.1)">
+  <circle r="9" fill="#fffef9" stroke="#0ea886" stroke-width="1.5"/>
+  <path d="M0 -5.3 L5.4 4.3 L-5.4 4.3 Z" fill="none" stroke="#0ea886" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="238.8" cy="245.9" r="19" fill="#9fdcc0" stroke="#9fdcc0" stroke-width="2"/>
+  <text x="238.8" y="243.6" text-anchor="middle" font-size="11" font-weight="bold" fill="#4a3b47">財星</text>
+  <text x="238.8" y="252.9" text-anchor="middle" font-size="7" fill="#4a3b47">（木）</text>
+  <circle cx="238.8" cy="257.3" r="2.3" fill="#4a3b47"/>
+  <circle cx="121.2" cy="245.9" r="14" fill="#fff" stroke="#f7a3bf" stroke-width="2" stroke-dasharray="3 3"/>
+  <text x="121.2" y="245.3" text-anchor="middle" font-size="9" font-weight="bold" fill="#4a3b47">官星</text>
+  <text x="121.2" y="252.9" text-anchor="middle" font-size="6" fill="#4a3b47">（火）</text>
+  <g transform="translate(122.6,281.9)">
+  <circle r="9" fill="#fffef9" stroke="#f24e94" stroke-width="1.5"/>
+  <path d="M-5 0 H5 M0 -5 V5" fill="none" stroke="#f24e94" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(110.8,280.3)">
+  <circle r="9" fill="#fffef9" stroke="#7a45e8" stroke-width="1.5"/>
+  <circle r="4.7" fill="none" stroke="#7a45e8" stroke-width="2.2"/>
+  <path d="M-4.1 0 H4.1 M0 -4.1 V4.1" fill="none" stroke="#7a45e8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(91.7,266.5)">
+  <circle r="9" fill="#fffef9" stroke="#7a45e8" stroke-width="1.5"/>
+  <circle r="4.7" fill="none" stroke="#7a45e8" stroke-width="2.2"/>
+  <path d="M-4.1 0 H4.1 M0 -4.1 V4.1" fill="none" stroke="#7a45e8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(72,262)">
+  <circle r="9" fill="#fffef9" stroke="#0ea886" stroke-width="1.5"/>
+  <path d="M0 -5.3 L5.4 4.3 L-5.4 4.3 Z" fill="none" stroke="#0ea886" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(85.3,243.8)">
+  <circle r="9" fill="#fffef9" stroke="#0ea886" stroke-width="1.5"/>
+  <path d="M0 -5.3 L5.4 4.3 L-5.4 4.3 Z" fill="none" stroke="#0ea886" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="84.9" cy="134.1" r="34" fill="#f5cf94" stroke="#f5cf94" stroke-width="2"/>
+  <text x="84.9" y="130.0" text-anchor="middle" font-size="20" font-weight="bold" fill="#4a3b47">印星</text>
+  <text x="84.9" y="146.7" text-anchor="middle" font-size="12" fill="#4a3b47">（土）</text>
+  <circle cx="74.4" cy="154.5" r="2.3" fill="#4a3b47"/>
+  <circle cx="81.4" cy="154.5" r="2.3" fill="#4a3b47"/>
+  <circle cx="88.4" cy="154.5" r="2.3" fill="#4a3b47"/>
+  <circle cx="95.4" cy="154.5" r="2.3" fill="#4a3b47"/>
+  </svg>
+  <g>
+    <rect x="16" y="80" width="188" height="46" rx="10" fill="#ffffff" stroke="#e87fa6" stroke-width="1.5"/>
+    <text font-size="12.5" fill="#4a3b47"><tspan x="26" y="99">丸は十神のグループ名。</tspan><tspan x="26" y="115">下の（金）は五行です</tspan></text>
+  </g>
+  <g>
+    <rect x="16" y="182" width="188" height="62" rx="10" fill="#ffffff" stroke="#e87fa6" stroke-width="1.5"/>
+    <text font-size="12.5" fill="#4a3b47"><tspan x="26" y="201">●の数と、丸の大きさが</tspan><tspan x="26" y="217">『星の数』。多いところは、</tspan><tspan x="26" y="233">活かしやすい力です</tspan></text>
+  </g>
+  <g>
+    <rect x="576" y="115" width="188" height="46" rx="10" fill="#ffffff" stroke="#e87fa6" stroke-width="1.5"/>
+    <text font-size="12.5" fill="#4a3b47"><tspan x="586" y="134">『あなた』の印は、</tspan><tspan x="586" y="150">日干の五行の丸につきます</tspan></text>
+  </g>
+  <g>
+    <rect x="576" y="250" width="188" height="46" rx="10" fill="#ffffff" stroke="#e87fa6" stroke-width="1.5"/>
+    <text font-size="12.5" fill="#4a3b47"><tspan x="586" y="269">矢印は、気がめぐって</tspan><tspan x="586" y="285">いく方向</tspan></text>
+  </g>
+  <g>
+    <rect x="16" y="300" width="242" height="62" rx="10" fill="#ffffff" stroke="#e87fa6" stroke-width="1.5"/>
+    <text font-size="12.5" fill="#4a3b47"><tspan x="26" y="319">点線の丸は、その星が無いところ。</tspan><tspan x="26" y="335">生活習慣や人との付き合いで補って、</tspan><tspan x="26" y="351">バランスを取ることができます</tspan></text>
+  </g>
+  <g>
+    <rect x="86" y="416" width="246" height="26" rx="13" fill="#ffffff" stroke="#b9a3e3" stroke-width="1.5"/>
+    <text x="209" y="433" text-anchor="middle" font-size="11.5">内側（丸の中）＝生まれ持っているもの</text>
+    <rect x="344" y="416" width="350" height="26" rx="13" fill="#ffffff" stroke="#b9a3e3" stroke-width="1.5"/>
+    <text x="519" y="433" text-anchor="middle" font-size="11.5">外側（丸の外の記号）＝大運・流年で、年によって変わるもの</text>
+  </g>
+  <rect x="85" y="458" width="610" height="92" rx="16" fill="#ffffff" stroke="#f2c9dc"/>
+  <text x="390" y="483" text-anchor="middle" font-size="11" font-weight="700">丸の外側につく記号</text>
+  <g transform="translate(121,515)" fill="none" stroke="#f24e94" stroke-linecap="round" stroke-linejoin="round">
+    <circle r="11" fill="#ffffff" stroke-width="1.5"/>
+    <path d="M-5 0 H5 M0 -5 V5" stroke-width="2.4"/>
+  </g>
+  <text x="142" y="519.5" font-size="13">この10年（大運）</text>
+  <g transform="translate(321,515)" fill="none" stroke="#7a45e8" stroke-linecap="round" stroke-linejoin="round">
+    <circle r="11" fill="#ffffff" stroke-width="1.5"/>
+    <circle r="4.7" stroke-width="2.2"/><path d="M-4.1 0 H4.1 M0 -4.1 V4.1" stroke-width="2.2"/>
+  </g>
+  <text x="342" y="519.5" font-size="13">今年（流年）</text>
+  <g transform="translate(521,515)" fill="none" stroke="#0ea886" stroke-linecap="round" stroke-linejoin="round">
+    <circle r="11" fill="#ffffff" stroke-width="1.5"/>
+    <path d="M0 -5.3 L5.4 4.3 L-5.4 4.3 Z" stroke-width="2.3"/>
+  </g>
+  <text x="542" y="519.5" font-size="13">合（気が結びつく）</text>
+</svg>
