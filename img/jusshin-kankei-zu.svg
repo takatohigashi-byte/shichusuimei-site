@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 610" role="img" aria-labelledby="title desc" xml:lang="ja" font-family="'Zen Maru Gothic','Hiragino Maru Gothic ProN','Noto Sans CJK JP','Noto Sans JP',sans-serif">
+  <title id="title">自分（日干）と十神の関係図</title>
+  <desc id="desc">中央の自分（日干）を囲み、上から時計回りに、同じ力の仲間は比肩・劫財（敗財）、自分が生み出すのは食神・傷官、自分が動かすのは偏財・正財、自分を律するのは偏官・正官、自分を育てるのは偏印・印綬。</desc>
+  <defs>
+    <linearGradient id="sunset" x2="100%" y2="100%">
+      <stop stop-color="#e9def5"/>
+      <stop offset=".55" stop-color="#f9dce8"/>
+      <stop offset="1" stop-color="#ffe9d6"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="M1 1 L8 5 L1 9" fill="none" stroke="#b47e9d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="610" rx="28" fill="#fffaf9"/>
+
+  <g fill="none" stroke="#b47e9d" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)">
+    <path d="M687 96 Q746 117 758 168"/>
+    <path d="M795 326 Q788 384 746 433"/>
+    <path d="M492 534 Q450 550 408 534"/>
+    <path d="M154 433 Q112 384 105 326"/>
+    <path d="M142 168 Q154 117 213 96"/>
+  </g>
+
+  <g stroke-width="2">
+    <rect x="232" y="26" width="436" height="128" rx="30" fill="#f2e8fa" stroke="#dbc5ed"/>
+    <rect x="556" y="185" width="326" height="128" rx="30" fill="#fbe5ef" stroke="#edc3d8"/>
+    <rect x="510" y="450" width="326" height="128" rx="30" fill="#ffebdb" stroke="#efd0b3"/>
+    <rect x="64" y="450" width="326" height="128" rx="30" fill="#fce7e5" stroke="#edc9c8"/>
+    <rect x="18" y="185" width="326" height="128" rx="30" fill="#f3e8f5" stroke="#e1cbe8"/>
+    <circle cx="450" cy="335" r="104" fill="url(#sunset)" stroke="#d7a9ca"/>
+  </g>
+
+  <g text-anchor="middle" fill="#43253f">
+    <g font-size="36" font-weight="700">
+      <text x="450" y="78">同じ力の仲間</text>
+      <text x="719" y="237">自分が生み出す</text>
+      <text x="673" y="502">自分が動かす</text>
+      <text x="227" y="502">自分を律する</text>
+      <text x="181" y="237">自分を育てる</text>
+    </g>
+    <g font-size="36" fill="#633c5d">
+      <text x="450" y="126">比肩・劫財（敗財）</text>
+      <text x="719" y="285">食神・傷官</text>
+      <text x="673" y="550">偏財・正財</text>
+      <text x="227" y="550">偏官・正官</text>
+      <text x="181" y="285">偏印・印綬</text>
+    </g>
+    <text x="450" y="324" font-size="56" font-weight="700">自分<tspan x="450" y="376" font-size="40">（日干）</tspan></text>
+  </g>
+</svg>
