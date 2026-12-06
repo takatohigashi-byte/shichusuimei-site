@@ -31,15 +31,28 @@
     '比肩', '劫財', '敗財', '食神', '傷官', '偏財', '正財', '偏官', '正官', '偏印', '印綬',
     '長生', '沐浴', '冠帯', '建禄', '帝旺', '衰', '病', '死', '墓', '絶', '胎', '養'
   ]);
+  var termMotifs = new Map([
+    ['比肩', 'star-hiken'], ['劫財', 'star-gozai'], ['食神', 'star-shokushin'],
+    ['傷官', 'star-shokan'], ['偏財', 'star-henzai'], ['正財', 'star-seizai'],
+    ['偏官', 'star-henkan'], ['正官', 'star-seikan'], ['印綬', 'star-inju'],
+    ['偏印', 'star-henin'], ['敗財', 'star-haizai'], ['長生', 'junmotif-chosei'],
+    ['沐浴', 'junmotif-mokuyoku'], ['冠帯', 'junmotif-kantai'], ['建禄', 'junmotif-kenroku'],
+    ['帝旺', 'junmotif-teiou'], ['衰', 'junmotif-sui'], ['病', 'junmotif-byo'],
+    ['死', 'junmotif-shi'], ['墓', 'junmotif-bo'], ['絶', 'junmotif-zetsu'],
+    ['胎', 'junmotif-tai'], ['養', 'junmotif-yo'],
+  ]);
   function illustImg(name, cls) {
-    var svg = window.ILLUST && window.ILLUST[name];
-    if (!svg) return '';
-    if (cls === 'gogyo-illust') return '<span class="' + cls + '" aria-hidden="true">' + svg + '</span>';
+    var motif = termMotifs.get(name);
+    var artwork = motif
+      ? '<img src="img/' + motif + '.webp" alt="' + esc(name) + '" loading="lazy">'
+      : window.ILLUST && window.ILLUST[name];
+    if (!artwork) return '';
+    if (cls === 'gogyo-illust') return '<span class="' + cls + '" aria-hidden="true">' + artwork + '</span>';
     if (zukanIllustratedTerms.has(name)) {
-      svg = '<a class="term-fig-link" href="zukan.html#t-' + encodeURIComponent(name) +
-        '" aria-label="' + esc(name) + '">' + svg + '</a>';
+      artwork = '<a class="term-fig-link" href="zukan.html#t-' + encodeURIComponent(name) +
+        '" aria-label="' + esc(name) + '">' + artwork + '</a>';
     }
-    return '<figure class="' + (cls || 'jun-illust') + ' term-fig">' + svg + '<figcaption>' + esc(name) + '</figcaption></figure>';
+    return '<figure class="' + (cls || 'jun-illust') + ' term-fig">' + artwork + '<figcaption>' + esc(name) + '</figcaption></figure>';
   }
   function junImg(j, cls) { return illustImg(j, cls); }
 
