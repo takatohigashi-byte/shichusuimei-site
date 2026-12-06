@@ -421,6 +421,10 @@
       var offset = fortuneCycleOffset(star.name.charAt(1), r.kubou);
       var phase = fortunePhaseAt(offset);
       var ryunenText = (T.ryunenJuniun && T.ryunenJuniun[star.juniun]) || '';
+      // 年ごとのカードも「十神（バランスへの効き）→十二運」の順で書く（東さん指摘 2026-12-06：十二運だけになっていた）
+      var yParts = periodAdviceParts(r, star.stemStar, star.juniun);
+      var yBalance = (yParts.balanceText || '').replace(/この時期/g, 'この1年');
+      if (yBalance) ryunenText = yBalance + (ryunenText ? ' ' + ryunenText : '');
       cards += `<li class="fortune-ryunen-card"${y === year ? ' aria-current="date"' : ''}>
         <div class="fortune-ryunen-date"><strong>${y}年</strong>${y === year ? '<span>今年</span>' : ''}</div>
         <div class="fortune-ryunen-pillar"><strong>${esc(star.name)}</strong><span>${c.age >= 1 ? '数え' + c.age + '歳' : '生年より前'}</span></div>
