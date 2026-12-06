@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>五行図（個人用）</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: #302734; background: #faf8f6;
+    font: 1rem/1.6 system-ui, sans-serif;
+  }
+  main { width: min(100% - 2rem, 38rem); margin: 2rem auto; }
+  h1 { font-size: 1.55rem; }
+  form, #result {
+    padding: 1rem; background: white; border: 1px solid #e5dce3;
+    border-radius: .75rem;
+  }
+  .fields, .legend { display: flex; flex-wrap: wrap; gap: .6rem 1rem; }
+  .field { display: grid; gap: .25rem; }
+  input, select, button { font: inherit; }
+  input:not([type="checkbox"]), select, button {
+    min-height: 2.75rem; max-width: 100%; padding: .3rem .55rem;
+  }
+  button { margin-top: .75rem; }
+  #result { margin-top: 1rem; }
+  #chart { display: block; width: 100%; height: auto; }
+  .legend { padding: 0; list-style: none; font-size: .9rem; }
+  #error { color: #9b2845; }
+</style>
+<script src="tables.js" defer></script>
+<script src="shichu.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>五行図（個人用）</h1>
+  <form id="birth-form" method="post">
+    <div class="fields">
+      <label class="field">生年月日
+        <input id="birth" type="date" min="1901-01-01" max="2099-12-31" required>
+      </label>
+      <label class="field">出生時刻（任意・日本時間）
+        <input id="birth-time" type="time">
+      </label>
+    </div>
+    <p><label><input id="show-luck" type="checkbox"> 大運・流年を表示</label></p>
+    <div id="luck-fields" hidden>
+      <label>性別（大運の計算に使用）
+        <select id="gender">
+          <option value="">指定なし</option>
+          <option value="男">男</option>
+          <option value="女">女</option>
+        </select>
+      </label>
+    </div>
+    <button type="submit">見る</button>
+    <p id="error" role="alert" hidden></p>
+  </form>
+
+  <section id="result" aria-label="計算結果" hidden>
+    <p id="pillars"></p>
+    <p id="target"></p>
+    <svg id="chart" viewBox="0 0 360 350" role="img" aria-labelledby="chart-title"></svg>
+    <ul id="legend" class="legend" aria-label="凡例"></ul>
+  </section>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const symbols = [
+    { key: 'natal', glyph: '●', label: '星', color: '#5a3d4e' },
+    { key: 'gou', glyph: '△', label: '合', color: '#0ea886' },
+    { key: 'sankyoku', glyph: '▲', label: '三合局', color: '#f05648' },
+    { key: 'day', glyph: 'V', label: '日干', color: '#5a3d4e' },
+    { key: 'daiun', glyph: '●', label: '大運', color: '#f24e94' },
+    { key: 'ryunen', glyph: '●', label: '流年', color: '#7a45e8' },
+    { key: 'getsurei', glyph: '×', label: '月令', color: '#c43ad4' }
+  ];
+  const elementColors = {
+    木: '#9fdcc0', 火: '#f7a3bf', 土: '#f5cf94', 金: '#eedc8c', 水: '#a8cdf2'
+  };
+  const form = byId('birth-form');
+  const showLuck = byId('show-luck');
+  showLuck.addEventListener('change', () => {
+    byId('luck-fields').hidden = !showLuck.checked;
+  });
+
+  for (const { glyph, label, color } of symbols) {
+    const item = document.createElement('li');
+    const mark = document.createElement('span');
+    mark.style.color = color;
+    mark.textContent = glyph;
+    item.append(mark, `＝${label}`);
+    byId('legend').append(item);
+  }
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs, content) {
+    const element = document.createElementNS(svgNS, tag);
+    for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+    if (content !== undefined) element.textContent = content;
+    return element;
+  }
+
+  function draw(engine, result) {
+    const marks = engine.gogyoMarks(result);
+    const names = Object.fromEntries(
+      Object.entries(result.groups).map(([group, { elem }]) => [elem, group])
+    );
+    const day = result.groups['比劫'].elem;
+    const start = engine.ELEMS.indexOf(day);
+    const step = 2 * Math.PI / 5;
+    const radius = 100;
+    const nodeRadius = 36;
+    const point = angle => ({
+      x: 180 + radius * Math.cos(angle),
+      y: 165 + radius * Math.sin(angle)
+    });
+    const nodes = engine.ELEMS.map((_, index) => {
+      const elem = engine.ELEMS[(start + index) % 5];
+      const angle = -Math.PI / 2 + index * step;
+      return { elem, angle, ...point(angle) };
+    });
+
+    const title = svg('title', { id: 'chart-title' }, '五行図');
+    const defs = svg('defs', {});
+    for (const [id, color] of [['generation', '#ee8fb3'], ['control', '#b9a3e3']]) {
+      const marker = svg('marker', {
+        id, viewBox: '0 0 10 10', refX: 7, refY: 5,
+        markerWidth: 6, markerHeight: 6, orient: 'auto'
+      });
+      marker.append(svg('path', { d: 'M0 0 L10 5 L0 10 Z', fill: color }));
+      defs.append(marker);
+    }
+
+    const chart = byId('chart');
+    chart.replaceChildren(title, defs);
+    nodes.forEach((node, index) => {
+      const opposite = nodes[(index + 2) % 5];
+      const dx = opposite.x - node.x;
+      const dy = opposite.y - node.y;
+      const distance = Math.hypot(dx, dy);
+      const inset = (nodeRadius + 6) / distance;
+      chart.append(svg('line', {
+        x1: node.x + dx * inset, y1: node.y + dy * inset,
+        x2: opposite.x - dx * inset, y2: opposite.y - dy * inset,
+        stroke: '#c9b6ee', 'stroke-width': 1.6, 'stroke-dasharray': '4 4',
+        'marker-end': 'url(#control)'
+      }));
+    });
+    for (const node of nodes) {
+      const from = point(node.angle + (nodeRadius + 5) / radius);
+      const to = point(node.angle + step - (nodeRadius + 7) / radius);
+      chart.append(svg('path', {
+        d: `M${from.x} ${from.y} A100 100 0 0 1 ${to.x} ${to.y}`,
+        fill: 'none', stroke: '#f2a7c3', 'stroke-width': 2.6,
+        'marker-end': 'url(#generation)'
+      }));
+    }
+
+    const descriptions = [];
+    for (const { elem, x, y } of nodes) {
+      const nodeMarks = { ...marks[elem], day: elem === day };
+      const counts = symbols.map(symbol => ({ ...symbol, count: Number(nodeMarks[symbol.key]) }));
+      const marksToDraw = counts.flatMap(symbol => Array.from({ length: symbol.count }, () => symbol));
+      const name = `${names[elem]}（${elem}）`;
+      descriptions.push(`${name} ${counts.filter(mark => mark.count)
+        .map(mark => `${mark.label}${mark.count}`).join('、')}`);
+
+      const group = svg('g', { transform: `translate(${x} ${y})`, 'aria-hidden': 'true' });
+      group.append(
+        svg('circle', { r: nodeRadius, fill: '#fff', stroke: elementColors[elem], 'stroke-width': 3 }),
+        svg('text', {
+          y: -16, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: '#302734'
+        }, names[elem]),
+        svg('text', {
+          y: -2, 'text-anchor': 'middle', 'font-size': 11, fill: '#302734'
+        }, `（${elem}）`)
+      );
+      marksToDraw.forEach(({ glyph, color }, index) => {
+        const row = Math.floor(index / 6);
+        const rowLength = Math.min(6, marksToDraw.length - row * 6);
+        group.append(svg('text', {
+          x: (index % 6 - (rowLength - 1) / 2) * 8.5,
+          y: 7 + row * 8.5,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+          'font-size': 9, fill: color
+        }, glyph));
+      });
+      chart.append(group);
+    }
+    title.textContent = `五行図。${descriptions.join('。')}`;
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const error = byId('error');
+    const output = byId('result');
+    error.hidden = true;
+    output.hidden = true;
+    try {
+      const [y, m, d] = byId('birth').value.split('-').map(Number);
+      const time = byId('birth-time').value;
+      const [hour, minute] = time ? time.split(':').map(Number) : [null, 0];
+      const today = new Intl.DateTimeFormat('ja-JP', {
+        timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric'
+      }).formatToParts(new Date());
+      const part = name => Number(today.find(entry => entry.type === name).value);
+      const target = showLuck.checked ? { y: part('year'), m: part('month'), d: part('day') } : null;
+      const engine = window.Shichu;
+      if (!engine) throw new Error('計算ファイルを読み込めませんでした。');
+      if (target && engine.serial(y, m, d) > engine.serial(target.y, target.m, target.d)) {
+        throw new Error('大運・流年を表示する場合は、今日以前の生年月日を入力してください。');
+      }
+      const gender = showLuck.checked ? byId('gender').value : '';
+      const result = engine.compute({ y, m, d, hour, minute, gender, mode: 'precise', target });
+      draw(engine, result);
+      const pillars = [['年', 'year'], ['月', 'month'], ['日', 'day'], ['時', 'hour']];
+      byId('pillars').textContent = pillars.map(([label, key]) =>
+        `${label}柱 ${result.pillars[key]?.name ?? '―'}`
+      ).concat(`日干 ${result.dayStem}`).join('　');
+      byId('target').hidden = !target;
+      if (target) {
+        const date = `${target.y}年${target.m}月${target.d}日`;
+        byId('target').textContent = gender
+          ? `大運・流年の対象日 ${date}`
+          : `流年の対象日 ${date}（大運の表示には性別を選択）`;
+      }
+      output.hidden = false;
+    } catch (failure) {
+      error.textContent = failure.message;
+      error.hidden = false;
+    }
+  });
+</script>
+</body>
+</html>
