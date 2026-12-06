@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 574" role="img" aria-labelledby="junkan-title" font-family="'Zen Maru Gothic','Hiragino Maru Gothic ProN','Noto Sans CJK JP','Noto Sans JP',sans-serif" fill="#4a3b47" xml:lang="ja">
+  <title id="junkan-title">十神の循環の流れ</title>
+  <defs>
+    <marker id="junkan-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#ee8fb3"/>
+    </marker>
+  </defs>
+
+  <rect width="780" height="574" rx="20" fill="#fff7fa"/>
+  <text x="24" y="40" font-size="20" font-weight="700">十神の循環の流れ</text>
+  <rect x="196" y="22" width="42" height="23" rx="11.5" fill="#ffe3ee"/>
+  <text x="217" y="37" text-anchor="middle" font-size="11" font-weight="700" fill="#f24e94">図解</text>
+
+  <rect x="364" y="56" width="52" height="20" rx="10" fill="#f24e94"/>
+  <text x="390" y="70" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">あなた</text>
+
+  <g fill="none" stroke="#f2a7c3" stroke-width="3">
+    <path d="M450.250 152.632 A150 150 0 0 1 500.687 188.765" marker-end="url(#junkan-arrow)"/>
+    <path d="M539.263 304.852 A150 150 0 0 1 520.484 363.986" marker-end="url(#junkan-arrow)"/>
+    <path d="M422.000 436.547 A150 150 0 0 1 359.957 436.961" marker-end="url(#junkan-arrow)"/>
+    <path d="M260.514 365.719 A150 150 0 0 1 240.948 306.841" marker-end="url(#junkan-arrow)"/>
+    <path d="M277.973 190.250 A150 150 0 0 1 327.924 153.447" marker-end="url(#junkan-arrow)"/>
+  </g>
+
+  <g text-anchor="middle">
+    <circle cx="390" cy="140" r="57" fill="#9fdcc0" stroke="#9fdcc0" stroke-width="2"/>
+    <text x="390" y="138" font-size="21" font-weight="bold">比劫</text>
+    <text x="390" y="159" font-size="11.5">自分自身の力</text>
+    <circle cx="533" cy="244" r="57" fill="#f7a3bf" stroke="#f7a3bf" stroke-width="2"/>
+    <text x="533" y="242" font-size="21" font-weight="bold">食傷</text>
+    <text x="533" y="263" font-size="11.5">表す・楽しむ力</text>
+    <circle cx="478" cy="411" r="57" fill="#f5cf94" stroke="#f5cf94" stroke-width="2"/>
+    <text x="478" y="409" font-size="21" font-weight="bold">財星</text>
+    <text x="478" y="430" font-size="11.5">結果・実りの力</text>
+    <circle cx="302" cy="411" r="57" fill="#eedc8c" stroke="#eedc8c" stroke-width="2"/>
+    <text x="302" y="409" font-size="21" font-weight="bold">官星</text>
+    <text x="302" y="430" font-size="11.5">役割・責任の力</text>
+    <circle cx="247" cy="244" r="57" fill="#a8cdf2" stroke="#a8cdf2" stroke-width="2"/>
+    <text x="247" y="242" font-size="21" font-weight="bold">印星</text>
+    <text x="247" y="263" font-size="11.5">学び・受け取る力</text>
+  </g>
+
+  <g text-anchor="middle" font-size="12" fill="#b0527c">
+    <text x="286" y="145">力の栄養に</text>
+    <text x="494" y="145">表す力へ</text>
+    <text x="561" y="347">実りへ</text>
+    <text x="390" y="474">信頼と役割へ</text>
+    <text x="205" y="347">新しい学びへ</text>
+  </g>
+
+  <g text-anchor="middle">
+    <text x="390" y="288" font-size="19" font-weight="700" fill="#b0527c">めぐり</text>
+    <text x="390" y="310" font-size="11">ひとつの流れ</text>
+    <rect x="90" y="506" width="600" height="40" rx="14" fill="#ffffff" stroke="#f2c9dc"/>
+    <text x="390" y="532" font-size="14">どこかで止まると、全体の流れがゆっくりに。めぐり出すと、人生も回り始めます。</text>
+  </g>
+</svg>
