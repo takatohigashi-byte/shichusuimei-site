@@ -103,16 +103,20 @@
     var parts = periodAdviceParts(r, item.stemStar, item.juniun);
     var sents = dedupSentences(tsuUn(item.stemStar));
     var intro = sents.shift();
+    // 今月・今年のブロックでは「この時期」を「今月」「今年」に置き換える（東さん指摘 2026-12-06。大運は「この時期」のまま）
+    var c = r.current || {};
+    var spanWord = item === c.ryugetsu ? '今月' : item === c.ryunen ? '今年' : null;
+    var dw = spanWord ? function (s) { return String(s || '').replace(/この時期/g, spanWord); } : function (s) { return String(s || ''); };
     var extraIllust = item === r.current.daiun
       ? illustImg(item.name.charAt(1), 'jun-illust sub')
       : illustImg(item.stemStar);
     var h = junImg(item.juniun) + extraIllust +
-      '<h4>どんな時期？</h4><p>この時期の干支は' + kanshiYomi(item.name) +
-      '、星は' + ty(item.stemStar) + 'です。' + esc(intro) + '</p>' +
-      '<h4>あなたのバランスへの効き</h4><p>' + esc(parts.balanceText) + '</p>' +
-      '<h4>十二運の読み</h4>' + parasHtml(T.juniunStageIntro[item.juniun]) + parasHtml(junUn(item.juniun)) +
-      '<h4>おすすめの過ごし方</h4>' + parasHtml(parts.advice) +
-      '<h4>気をつけること</h4>' + parasHtml(parts.care);
+      '<h4>どんな時期？</h4><p>' + (spanWord ? spanWord : 'この時期') + 'の干支は' + kanshiYomi(item.name) +
+      '、星は' + ty(item.stemStar) + 'です。' + esc(dw(intro)) + '</p>' +
+      '<h4>あなたのバランスへの効き</h4><p>' + esc(dw(parts.balanceText)) + '</p>' +
+      '<h4>十二運の読み</h4>' + parasHtml(dw(T.juniunStageIntro[item.juniun])) + parasHtml(dw(junUn(item.juniun))) +
+      '<h4>おすすめの過ごし方</h4>' + parasHtml(dw(parts.advice)) +
+      '<h4>気をつけること</h4>' + parasHtml(dw(parts.care));
     return h;
   }
   function todayShortCard(r) {
