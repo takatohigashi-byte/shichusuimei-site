@@ -147,13 +147,15 @@
     var parts = periodAdviceParts(r, day.stemStar, day.juniun);
     var sents = splitSentences(tsuUn(day.stemStar));
     var intro = sents.shift();
+    // 今日のブロックでは「この時期」という言い方を「今日」に置き換える（東さん指摘 2026-12-06）
+    var dw = function (s) { return String(s || '').replace(/この時期/g, '今日'); };
     var h = junImg(day.juniun) + illustImg(day.stemStar) +
       '<h4>どんな日？</h4><p>今日の干支は' + kanshiYomi(day.name) +
-      '、星は' + ty(day.stemStar) + 'です。' + esc(intro) + '</p>' +
-      '<h4>あなたのバランスへの効き</h4><p>' + esc(parts.balanceText) + '</p>' +
-      '<h4>十二運の読み</h4>' + parasHtml(T.juniunStageIntro[day.juniun]) + parasHtml(junUn(day.juniun)) +
-      '<h4>おすすめの過ごし方</h4>' + parasHtml(parts.advice) +
-      '<h4>気をつけること</h4>' + parasHtml(parts.care);
+      '、星は' + ty(day.stemStar) + 'です。' + esc(dw(intro)) + '</p>' +
+      '<h4>あなたのバランスへの効き</h4><p>' + esc(dw(parts.balanceText)) + '</p>' +
+      '<h4>十二運の読み</h4>' + parasHtml(dw(T.juniunStageIntro[day.juniun])) + parasHtml(dw(junUn(day.juniun))) +
+      '<h4>おすすめの過ごし方</h4>' + parasHtml(dw(parts.advice)) +
+      '<h4>気をつけること</h4>' + parasHtml(dw(parts.care));
     return h;
   }
   var BRANCH_BODY_STEM = { 子: '壬', 丑: '己', 寅: '甲', 卯: '乙', 辰: '戊', 巳: '丁', 午: '丙', 未: '己', 申: '庚', 酉: '辛', 戌: '戊', 亥: '癸' };
