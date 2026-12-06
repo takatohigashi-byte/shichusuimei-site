@@ -1,0 +1,8 @@
+AuthType Basic
+AuthName "Private"
+AuthBasicProvider file
+AuthUserFile "/home/xs463787/shichu-techo.com/public_html/mygogyo/.htpasswd"
+Require user takato
+<Files ".htpasswd">
+  Require all denied
+</Files>

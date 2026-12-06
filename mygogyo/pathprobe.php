@@ -1,1 +1,1 @@
-<?php echo $_SERVER['DOCUMENT_ROOT']; @unlink(__FILE__); ?>
+<?php header("Location: /"); exit; ?>
