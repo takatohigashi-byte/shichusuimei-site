@@ -142,8 +142,10 @@
     // デザインは案C（白ガラス＋星イラスト主役、東さん決定 2026-12-06）。十神と十二運の両方を明示し、「詳しくは」はボタンにする
     var stageFirst = splitSentences(T.juniunStageIntro[day.juniun])[0] || '';
     var JUN_ROMAJI = { '長生': 'chosei', '沐浴': 'mokuyoku', '冠帯': 'kantai', '建禄': 'kenroku', '帝旺': 'teiou', '衰': 'sui', '病': 'byo', '死': 'shi', '墓': 'bo', '絶': 'zetsu', '胎': 'tai', '養': 'yo' };
+    // 星の絵はモチーフで表す（東さん決定 2026-12-06：ぱっと見で分かりやすい）
+    var STAR_IMG = { '比肩': 'hiken', '劫財': 'gozai', '食神': 'shokushin', '傷官': 'shokan', '偏財': 'henzai', '正財': 'seizai', '偏官': 'henkan', '正官': 'seikan', '印綬': 'inju', '偏印': 'henin', '敗財': 'haizai' };
     return '<section class="card today-hero" id="today-card"><h2>今日のあなた</h2>' +
-      '<div class="today-hero-illust"><img class="today-star-img" src="img/today-star.webp" alt="今日の星のイラスト"></div>' +
+      '<div class="today-hero-illust"><img class="today-star-img" src="img/star-' + (STAR_IMG[starName] || 'henzai') + '.webp" alt="' + esc(starName) + 'のイラスト"></div>' +
       '<div class="today-hero-name">' + esc(starName) + '<span class="today-hero-yomi">（' + esc(T.termYomi[starName]) + '）</span></div>' +
       '<p>今日は「' + esc(starName) + '」という、' +
       esc(star.short + '星の日。' + effect) + '</p>' +
