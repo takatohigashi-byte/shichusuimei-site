@@ -439,6 +439,7 @@
     }
     return `<section id="guide-fortune-ryunen" aria-labelledby="fortune-ryunen-title">
       <h3 id="fortune-ryunen-title">年ごとの${ty('流年')}</h3>
+      <p class="note">流年は、1年ごとにめぐってくる星です。星は12年のサイクルでひと巡りし、その起点になるのが空亡の2年です。年ごとのカードには、その年にめぐってくる星（通変星と十二運）と、その星の活かし方を書いています。読み方は、めぐってくる星を、あなたの生まれ持ちのバランスに足して見ること。その年に強まる星を知って、活かす過ごし方を選ぶのが、12年の流れの楽しみ方です。</p>
       <ol class="fortune-ryunen-list" role="list">${cards}</ol>
     </section>`;
   }
