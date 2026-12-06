@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 350" role="img" aria-labelledby="title desc">
   <title id="title">五行で見る十神の関係図</title>
-  <desc id="desc">日干が木の人の例。木の比劫から時計回りに火の食傷、土の財星、金の官星、水の印星が並びます。相生はピンクの弧の矢印、相剋は紫の点線の矢印です。</desc>
+  <desc id="desc">「あなた（日干）」の目印が付いた比劫から時計回りに食傷、財星、官星、印星が並びます。相生はピンクの弧の矢印、相剋は紫の点線の矢印です。</desc>
   <defs>
     <marker id="sosei" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#ee8fb3"/></marker>
     <marker id="sokoku" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#b9a3e3"/></marker>
@@ -23,32 +23,27 @@
   <g font-family="Hiragino Sans, Yu Gothic, Noto Sans CJK JP, Meiryo, sans-serif" text-anchor="middle" fill="#4a3b47">
     <g>
       <circle cx="180.0" cy="65.0" r="29" fill="#9fdcc0" stroke="#9fdcc0" stroke-width="2"/>
-      <text x="180.0" y="66.0" font-size="19" font-weight="700">比劫</text>
-      <text x="180.0" y="82.0" font-size="11">（木）</text>
+      <text x="180.0" y="65.0" dominant-baseline="central" font-size="19" font-weight="700">比劫</text>
       <text x="180" y="27" font-size="12" font-weight="600">比肩・劫財（敗財）</text>
     </g>
     <g>
       <circle cx="275.1" cy="134.1" r="29" fill="#f7a3bf" stroke="#f7a3bf" stroke-width="2"/>
-      <text x="275.1" y="135.1" font-size="19" font-weight="700">食傷</text>
-      <text x="275.1" y="151.1" font-size="11">（火）</text>
+      <text x="275.1" y="134.1" dominant-baseline="central" font-size="19" font-weight="700">食傷</text>
       <text x="284" y="94" font-size="12" font-weight="600">食神・傷官</text>
     </g>
     <g>
       <circle cx="238.8" cy="245.9" r="29" fill="#f5cf94" stroke="#f5cf94" stroke-width="2"/>
-      <text x="238.8" y="246.9" font-size="19" font-weight="700">財星</text>
-      <text x="238.8" y="262.9" font-size="11">（土）</text>
+      <text x="238.8" y="245.9" dominant-baseline="central" font-size="19" font-weight="700">財星</text>
       <text x="239" y="295" font-size="12" font-weight="600">偏財・正財</text>
     </g>
     <g>
       <circle cx="121.2" cy="245.9" r="29" fill="#eedc8c" stroke="#eedc8c" stroke-width="2"/>
-      <text x="121.2" y="246.9" font-size="19" font-weight="700">官星</text>
-      <text x="121.2" y="262.9" font-size="11">（金）</text>
+      <text x="121.2" y="245.9" dominant-baseline="central" font-size="19" font-weight="700">官星</text>
       <text x="121" y="295" font-size="12" font-weight="600">偏官・正官</text>
     </g>
     <g>
       <circle cx="84.9" cy="134.1" r="29" fill="#a8cdf2" stroke="#a8cdf2" stroke-width="2"/>
-      <text x="84.9" y="135.1" font-size="19" font-weight="700">印星</text>
-      <text x="84.9" y="151.1" font-size="11">（水）</text>
+      <text x="84.9" y="134.1" dominant-baseline="central" font-size="19" font-weight="700">印星</text>
       <text x="76" y="94" font-size="12" font-weight="600">偏印・印綬</text>
     </g>
     <rect x="214" y="39" width="91" height="18" rx="9" fill="#ffe3ee" stroke="#f24e94" stroke-width="1.2"/>
