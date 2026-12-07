@@ -951,7 +951,6 @@
       return '<span class="cell-unit meishiki-star">' + tyCell(s) + '</span>';
     });
     h += row(qText('juniun', '十二運'), function (p) { return '<span class="cell-unit">' + tyCell(p.juniun) + '</span>'; });
-    h += row(ty('地支') + '<br>' + ty('通変星') + qTip('tsuhen', '通変星'), function (p) { return '<span class="cell-unit">' + tyCell(p.branchStar) + '</span>'; });
     h += row(qText('zokan', '蔵干'), function (p) { return '<span class="cell-stack">' + kanYomi(p.zokan) + '<span class="cell-unit meishiki-star">' + tyCell(p.zokanStar) + '</span></span>'; });
     h += row(qText('nayin', '納音'), function (p, c) {
       var name = c === 'day' && nayinHref ? ty(r.nayinDay, null, nayinHref) : tyCell(p.nayin);
@@ -1306,7 +1305,7 @@
       var p = r.pillars[c], label = columns[c];
       if (!p) return;
       if (['死', '墓', '絶', '病'].indexOf(p.juniun) >= 0) add(p.juniun, label + 'の十二運');
-      [['天干通変星', p.stemStar], ['地支通変星', p.branchStar], ['蔵干', p.zokanStar]].forEach(function (row) {
+      [['天干通変星', p.stemStar], ['蔵干', p.zokanStar]].forEach(function (row) {
         if (['傷官', '敗財', '劫財', '偏官'].indexOf(row[1]) >= 0) add(row[1], label + 'の' + row[0]);
       });
       if (p.branch === r.youjin) add('羊刃', '命式のポイント（' + label + 'の' + p.branch + '）');
@@ -1580,12 +1579,12 @@
   function natalRelsHtml(r) {
     var h = '<section class="card" id="guide-rels"><h2>あなたの持ち味が重なるところ</h2><p>上の「人生の中心（月柱）」で見た月の柱と、日の柱を、今度は組み合わせて見ます。書かれていることを今の暮らしと照らし合わせ、しっくりくる部分だけを使ってください。</p>';
     var rel = r.relations || {}, n = 0;
-    var titles = { kangou: '大切にしたい2つの思いが、手を結んでいる', shigou: '暮らしの土台どうしが、しっかり結びついている', hankai: 'あとひとつそろえば、大きな力にまとまる', sankyoku: '3つの柱の力が、ひとつにまとまる', chuu: '正反対のふたつが、向かい合っている', kei: 'がんばりどころに、負担がたまりやすい', gai: '小さなずれが、積み重なりやすい', ha: '決まりかけたことが、途中で形を変えやすい', tensen: '心も暮らしも、大きく動きやすい' };
+    var titles = { kangou: '大切にしたい2つの思いが、手を結んでいる（干合）', shigou: '暮らしの土台どうしが、しっかり結びついている（支合）', hankai: 'あとひとつそろえば、大きな力にまとまる（半会）', sankyoku: '3つの柱の力が、ひとつにまとまる（三合局）', chuu: '正反対のふたつが、向かい合っている（冲）', kei: 'がんばりどころに、負担がたまりやすい（刑）', gai: '小さなずれが、積み重なりやすい（害）', ha: '決まりかけたことが、途中で形を変えやすい（破）', tensen: '心も暮らしも、大きく動きやすい（天戦地冲）' };
     var pillarOf = { '時': r.pillars.hour, '日': r.pillars.day, '月': r.pillars.month, '年': r.pillars.year };
     function hasStar(labs, star) {
       return labs.some(function (l) {
         var p = pillarOf[l];
-        return !!p && (p.stemStar === star || p.branchStar === star || p.zokanStar === star);
+        return !!p && (p.stemStar === star || p.zokanStar === star);
       });
     }
     function labsOf(x) {
