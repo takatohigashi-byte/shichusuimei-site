@@ -239,7 +239,7 @@
     });
   }
   var gogyoGroupLabel = T.gogyoGroupLabel;
-  function addGogyoRelationPoints(points, natal, luck) {
+  function addGogyoRelationPoints(points, natal, luck, breakdown) {
     var items = natal.concat(luck);
     var relations = S.relations(items);
     var natalLabels = new Set(natal.map(function (item) { return item.label; }));
@@ -249,31 +249,35 @@
       var natalCount = labels.filter(function (label) { return natalLabels.has(label); }).length;
       return natalCount < labels.length;
     }
+    function add(elem, kind, count) {
+      points[elem] += count * 1.5;
+      if (breakdown && count) breakdown[elem][kind] = (breakdown[elem][kind] || 0) + count;
+    }
     ['kangou', 'shigou'].forEach(function (kind) {
       relations[kind].forEach(function (relation) {
-        if (counts(parsePairLabels(relation))) points[relElemOf(relation)] += 1.5;
+        if (counts(parsePairLabels(relation))) add(relElemOf(relation), kind, 1);
       });
     });
-    // 局の表示は支の種類でまとまるため、点数は柱の組み合わせごとに数える。
-    S.SANGOU.forEach(function (group) {
-      var branches = group.slice(0, 3).map(function (branch) {
-        return items.filter(function (item) { return S.kanshi(item.idx)[1] === branch; });
-      }).filter(function (matches) { return matches.length; });
-      if (branches.length < 2) return;
-      var combinations = branches.reduce(function (pairs, matches) {
-        return pairs.flatMap(function (labels) {
-          return matches.map(function (item) { return labels.concat(item.label); });
-        });
-      }, [[]]);
-      points[group[3]] += combinations.filter(counts).length * 1.5;
+    // relations は支の種類でまとめるため、該当する柱の組み合わせを数える。
+    ['hankai', 'sankyoku'].forEach(function (kind) {
+      relations[kind].forEach(function (relation) {
+        var branches = relation.split('（')[0].split('');
+        var combinations = branches.reduce(function (pairs, branch) {
+          var matches = items.filter(function (item) { return S.kanshi(item.idx)[1] === branch; });
+          return pairs.flatMap(function (labels) {
+            return matches.map(function (item) { return labels.concat(item.label); });
+          });
+        }, [[]]);
+        add(relElemOf(relation), kind, combinations.filter(counts).length);
+      });
     });
   }
-  function natalGogyoPoints(r) {
+  function natalGogyoPoints(r, breakdown) {
     var points = Object.assign({}, r.gogyo);
-    addGogyoRelationPoints(points, S.natalItems(r), []);
+    addGogyoRelationPoints(points, S.natalItems(r), [], breakdown);
     return points;
   }
-  function currentGogyoPoints(r, natalPoints) {
+  function currentGogyoPoints(r, natalPoints, breakdown, periodPoints) {
     var points = Object.assign({}, natalPoints);
     if (!r.current) return points;
     var luck = [];
@@ -281,11 +285,16 @@
       var star = entry[1];
       if (!star) return;
       var name = S.kanshi(star.idx);
-      points[S.STEM_ELEM[name[0]]]++;
-      points[S.BRANCH_ELEM[name[1]]]++;
+      var stem = S.STEM_ELEM[name[0]], branch = S.BRANCH_ELEM[name[1]];
+      points[stem]++;
+      points[branch]++;
+      if (periodPoints) {
+        periodPoints[stem]++;
+        periodPoints[branch]++;
+      }
       luck.push({ label: entry[0], idx: star.idx });
     });
-    if (luck.length) addGogyoRelationPoints(points, S.natalItems(r), luck);
+    if (luck.length) addGogyoRelationPoints(points, S.natalItems(r), luck, breakdown);
     return points;
   }
   function individualGogyoLevels(r, points) {
@@ -1024,7 +1033,9 @@
     daiun: { t: '大運', b: 'およそ十年ごとのテーマで、いまの命式に重なる「時期の気」です。柱と合していると、その分野と時期の気が結び合います。今の時期に、どんな力を活かしやすいかを見る目安です。' },
     ryunen: { t: '流年', b: '今年一年の流れで、命式に重なる今年の気です。柱と合していると、その分野と今年のリズムが結び合います。今年の過ごし方を整えるときのヒントになります。' },
     ryugetsu: { t: '月運', b: '今月の小さな流れで、命式に重なる今月の気です。日々の調子を整えるときの参考になります。' },
-    marks: { t: '五行図の記号', b: '●は命式の数。＋は十年の運（大運）、⊕は今年（流年）、△は命式や大運・流年の中の合、▲は三合局、×は生まれ月の季節。記号は、各まるの外側にいつも同じ並びでつきます。' }
+    marks: { t: '五行図の見方', b: '内側から、命式の干支、命式の合、大運・流年、時期の合の順に、色を重ねています。濃い紫の線は、生まれ持った分の合計です。外側のピンクは、いまの時期に加わった分です。下のバーは、同じ4つの内訳を点数で表しています。' },
+    nikkan: { t: '日干', b: '日柱の天干で、あなたのまんなかの気質です。五行図では、いちばん上の比劫のバッジが、あなたの日干の五行です。' },
+    anata: { t: '「あなた」のラベル', b: 'レーダーの「あなた」に当たるのは、いちばん上の比劫のバッジです。あなたの日干の五行、つまりまんなかの気が置かれています。' }
   };
   function tipOf(id) {
     var aisho = $('panel-aisho') && $('panel-aisho').classList.contains('on');
@@ -1063,7 +1074,7 @@
       { tg: 'guide-month', title: '人生の中心（月の柱）', body: '月の柱は、成年期（働き盛り）を見る、命式のなかでもいちばん大切に見られる、人生の中心です。天の通変星と、地の蔵干の深みをあわせて読みます。' },
       { tg: 'guide-stages', title: '人生の時期', body: '年・月・日・時の柱を、人生の流れの目安として並べています。若いころ、成年期（働き盛り）、人生を通じての自分、晩年、という読み方です。年齢の数字では区切りません。' },
       { tg: 'guide-rels', title: '命式の中の結びつき', body: '干合は天のきぶんどうし、支合は地のリズムどうしが手をつなぐ流れです。こわい意味ではなく、分野が混ざったり支え合ったりするサインとして読みます。' },
-      { tg: 'guide-gogyo', title: '五行のバランス', body: '結びつきも含めて見た、五つの気のバランスです。いちばん上はあなたの日干の五行。丸の大きさや●の数は量です。「ない」ことは欠点ではなく、人・暮らし・時期で補うと伸びるヒントです。' },
+      { tg: 'guide-gogyo', title: '五行のバランス', body: '結びつきも含めて見た、五つの気のバランスです。いちばん上はあなたの日干の五行。レーダーが外へ広がっているところほど、その気が多めです。「ない」ことは欠点ではなく、人・暮らし・時期で補うと伸びるヒントです。' },
       { tg: 'guide-unki', title: '大運・今年・今月', body: '大運は数年〜十年ごとの大きなテーマ、流年は今年、月運は今月、流日は今日の流れです。見出しごとに短く読めるようにしてあります。' },
       { tg: null, title: 'ガイドはここまで', body: 'お疲れさまでした。あとは「？」をタップすると、言葉の意味をすぐ確認できます。あなたのペースで読んでみてください。' }
     ];
@@ -1661,8 +1672,8 @@
 
   function cycleGuideHtml(groups) {
     var order = Object.keys(groups);
-    var guide = '上の丸が日干の五行で、比劫に当たります。図の相生の矢印は ' +
-      order.concat(order[0]).join(' → ') + ' とめぐります。丸の大きさと●は、命式にある五行の数を表します。';
+    var guide = 'いちばん上のバッジが日干の五行で、比劫に当たります。相生の流れは ' +
+      order.concat(order[0]).join(' → ') + ' とめぐります。レーダーの広がりと下のバーが、それぞれの五行の量を表します。';
     var cycle = '比劫の自分を貫く力やこだわりが、食傷の思いや才能を表現する力につながります。' +
       '表現は財星のお金のやりくりや人とのつながりに広がり、官星の責任・役割・ルールにつながります。' +
       '役割から得た気づきを印星で学びとして受け取り、考えたことをまた自分の軸に戻します。';
@@ -1712,25 +1723,164 @@
       esc(items.join('、')) + '</p>' + strong + zero + '</div>';
   }
 
-  function gogyoSectionHtml(r, sid, who) {
+  var GOGYO_RADAR_LAYERS = [
+    { label: '命式の干支', fill: '#e9d9fa', stroke: '#b39acd' },
+    { label: '命式の合', fill: '#bea0df', stroke: '#8967a7' },
+    { label: '大運・流年', fill: '#f9c3dd', stroke: '#c985aa' },
+    { label: '時期の合', fill: '#df83b0', stroke: '#a85a87' }
+  ];
+  function gogyoRadarRows(r) {
+    var natalDetails = {}, periodDetails = {}, periodPoints = {};
+    Object.keys(r.gogyo).forEach(function (elem) {
+      natalDetails[elem] = {};
+      periodDetails[elem] = {};
+      periodPoints[elem] = 0;
+    });
+    var natal = natalGogyoPoints(r, natalDetails);
+    var current = currentGogyoPoints(r, natal, periodDetails, periodPoints);
+    return ['比劫', '食傷', '財星', '官星', '印星'].map(function (group) {
+      var elem = r.groups[group].elem;
+      return {
+        group: group, elem: elem, total: current[elem], natal: natal[elem],
+        layers: [r.gogyo[elem], natal[elem] - r.gogyo[elem], periodPoints[elem], current[elem] - natal[elem] - periodPoints[elem]],
+        details: [natalDetails[elem], periodDetails[elem]]
+      };
+    });
+  }
+
+  function gogyoRadarChart(rows, max, sid) {
+    var markerGenerating = sid + '-radar-generating';
+    var markerOvercoming = sid + '-radar-overcoming';
+    var natalStroke = '#523469';
+    function point(index, ratio) {
+      var angle = index * 2 * Math.PI / rows.length;
+      return (180 + 104 * ratio * Math.sin(angle)).toFixed(2) + ',' +
+        (304 - 104 * ratio * Math.cos(angle)).toFixed(2);
+    }
+    function marker(id, color) {
+      return '<marker id="' + id + '" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">' +
+        '<path d="M2 1 5 3.5 2 6" fill="none" stroke="' + color + '" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/></marker>';
+    }
+    var s = '<svg class="gogyo" viewBox="16 108 328 418" role="img" aria-label="五行のバランスのレーダーチャート">' +
+      '<defs>' + marker(markerGenerating, '#edccda') + marker(markerOvercoming, '#d7c2e8') + '</defs>' +
+      '<rect x="16.5" y="108.5" width="327" height="417" rx="16" fill="#fff" stroke="#eee3f2"/>' +
+      '<g font-size="13" font-weight="500" fill="#645373">';
+    GOGYO_RADAR_LAYERS.forEach(function (layer, i) {
+      var x = i % 2 ? 184 : 40;
+      var y = i < 2 ? 123 : 143;
+      s += '<rect x="' + x + '" y="' + y + '" width="16" height="10" rx="2" fill="' + layer.fill + '"/>' +
+        '<text x="' + (x + 22) + '" y="' + (y + 9) + '">' + layer.label + '</text>';
+    });
+    s += '</g><g fill="#645373" font-size="12">' +
+      '<path d="M40 169H56" stroke="' + natalStroke + '" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<text x="62" y="173">濃い紫の線＝生まれ持ちの合計</text></g>' +
+      '<g fill="#645373" font-size="10.6">' +
+      '<path d="M27 189H39H43" stroke="#f3dbe6" stroke-width="0.8" marker-mid="url(#' + markerGenerating + ')"/>' +
+      '<text x="47" y="193">外周の矢印＝相生（生む向き）</text>' +
+      '<path d="M196 189H206H210" stroke="#c5afd5" stroke-width="0.8" marker-mid="url(#' + markerOvercoming + ')"/>' +
+      '<text x="214" y="193">星の線＝相剋（剋す向き）</text></g>' +
+      '<g transform="translate(0 62)"><g fill="none" stroke="#e7ddec" stroke-linejoin="round">';
+    rows.forEach(function (row, i) { s += '<path d="M180,304 L' + point(i, 1) + '"/>'; });
+    for (var ring = 1; ring <= 5; ring++) {
+      s += '<polygon points="' + rows.map(function (row, i) { return point(i, ring / 5); }).join(' ') + '"/>';
+    }
+    s += '</g><g fill="none" stroke="#f3dbe6" stroke-width="0.8" stroke-linecap="round" marker-mid="url(#' + markerGenerating + ')">' +
+      '<path d="M193.42 202.33 261.67 251.92 272.55 259.82"/>' +
+      '<path d="M280.84 285.34 254.77 365.58 250.61 378.37"/>' +
+      '<path d="M228.90 394.14 144.54 394.14 131.10 394.14"/>' +
+      '<path d="M109.39 378.37 83.32 298.13 79.16 285.34"/>' +
+      '<path d="M87.45 259.82 155.70 210.24 166.58 202.33"/></g>';
+    function layerPoints(index) {
+      return rows.map(function (row, i) {
+        var sum = row.layers.slice(0, index + 1).reduce(function (total, score) { return total + score; }, 0);
+        return point(i, sum / max);
+      }).join(' ');
+    }
+    for (var i = GOGYO_RADAR_LAYERS.length - 1; i >= 0; i--) {
+      var layer = GOGYO_RADAR_LAYERS[i];
+      s += '<polygon points="' + layerPoints(i) + '" fill="' + layer.fill + '" stroke="' + layer.stroke + '" stroke-width="1.1" stroke-linejoin="round"/>';
+    }
+    s += '<polygon points="' + layerPoints(1) + '" fill="none" stroke="' + natalStroke + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+      '<g fill="none" stroke="#c5afd5" stroke-width="0.8" marker-mid="url(#' + markerOvercoming + ')">' +
+      '<path d="M180 205 229.46 357.24 238.19 384.1"/>' +
+      '<path d="M238.19 384.1 108.67 290 85.81 273.4"/>' +
+      '<path d="M85.81 273.4 245.93 273.4 274.19 273.4"/>' +
+      '<path d="M274.19 273.4 144.67 367.5 121.81 384.1"/>' +
+      '<path d="M121.81 384.1 171.27 231.87 180 205"/></g>' +
+      '<g fill="#4a3b47" text-anchor="middle">';
+    var elemLabels = [[180, 157], [314, 276], [241.13, 428], [118.87, 428], [46, 276]];
+    rows.forEach(function (row, i) {
+      var badge = i === 0 ? '180,187' : point(i, 1);
+      s += '<g transform="translate(' + badge + ')"><circle r="23" fill="' + GCOL[row.elem] + '"/>' +
+        '<text y="5" font-size="15" font-weight="700">' + row.group + '</text></g>' +
+        '<text x="' + elemLabels[i][0] + '" y="' + elemLabels[i][1] + '" font-size="13" font-weight="500">' + row.elem + '</text>';
+    });
+    return s + '</g></g></svg>';
+  }
+
+  function gogyoRadarBar(row, max) {
+    var status = row.total >= 3 ? ['整えどき', '#d97b8f'] :
+      row.total >= 2 ? ['ちょうどいい', '#6fa287'] :
+      row.total > 0 ? ['もう少し足したい', '#7d9fc4'] : ['補いどき', '#5b84b8'];
+    var summary = [];
+    var bar = row.layers.map(function (score, i) {
+      if (!score) return '';
+      var layer = GOGYO_RADAR_LAYERS[i];
+      summary.push(layer.label + ' ' + score + '点');
+      return '<span style="width:' + (100 * score / max) + '%;background:' + layer.fill + '"></span>';
+    }).join('');
+    if (row.natal > 0 && row.natal < row.total) {
+      bar += '<span class="gogyo-radar-divider" style="left:' + (100 * row.natal / max) + '%"></span>';
+    }
+    var details = row.details.map(function (counts) {
+      return ['kangou', 'shigou', 'hankai', 'sankyoku'].filter(function (kind) {
+        return counts[kind];
+      }).map(function (kind) {
+        return REL_NAMES[kind] + counts[kind] + '組 ' + (counts[kind] * 1.5) + '点';
+      }).join('／');
+    });
+    if (details[0] && details[1]) details = ['命式の合 ' + details[0], '時期の合 ' + details[1]];
+    var detail = details.filter(Boolean).join('／');
+    return '<div class="gogyo-radar-row"><div class="gogyo-radar-barline">' +
+      '<strong>' + row.group + ' <small>' + row.elem + '</small></strong>' +
+      '<div class="gogyo-radar-track" aria-hidden="true">' + bar + '</div>' +
+      '<div class="gogyo-radar-status"><strong>' + row.total + '点</strong><br><span style="color:' + status[1] + '">' + status[0] + '</span></div></div>' +
+      (summary.length ? '<p>' + summary.join('／') + '</p>' : '') +
+      (detail ? '<p class="gogyo-radar-detail">（' + detail + '）</p>' : '') + '</div>';
+  }
+
+  function gogyoRadarHtml(r, sid) {
+    var rows = gogyoRadarRows(r);
+    var max = Math.max(10, Math.max.apply(null, rows.map(function (row) { return row.total; })));
+    var ticks = '';
+    for (var i = 0; i <= 5; i++) {
+      ticks += '<span style="left:' + (i * 20) + '%">' + (max * i / 5) + '</span>';
+    }
+    return '<div class="gogyo-radar">' + gogyoRadarChart(rows, max, sid) +
+      '<div class="gogyo-radar-breakdown"><h3>点数の内訳</h3>' +
+      '<div class="gogyo-radar-barline" aria-hidden="true"><div class="gogyo-radar-scale">' + ticks + '</div></div>' +
+      rows.map(function (row) { return gogyoRadarBar(row, max); }).join('') + '</div></div>';
+  }
+
+  function gogyoSectionHtml(r, sid) {
     sid = sid || 'g1';
-    var h = '<section class="card text" id="guide-gogyo"><h2>' + ty('五行') + 'のバランス' + qTip('gogyo', '五行') + qTip('marks', '記号') + qTip('anata', 'あなた') + '</h2>';
+    var h = '<section class="card text" id="guide-gogyo"><h2>' + ty('五行') + 'のバランス' + qTip('gogyo', '五行') + qTip('marks', '図の見方') + qTip('anata', 'あなた') + '</h2>';
     h += '<p class="lead">組み合わせも含めて見ると、あなたの五行はこんなバランスです。</p>';
-    h += gogyoSvg(r, sid, who || 'あなた') + legendHtml();
+    h += gogyoRadarHtml(r, sid);
     h += '<div id="individual-cycle"><h3>あなたの相生の循環</h3>';
     h += cycleGuideHtml(r.groups);
     h += '</div>';
     var points = natalGogyoPoints(r);
     var levels = individualGogyoLevels(r, points);
-    h += '<p class="note">五行のバランスは、命式の●を1点、△を1組1.5点として数えます。大運と流年も1点ずつ加え、合う組はすべて数えます。合は2つの柱が結びついて生まれる働きなので、1つの星より強く見ています。</p>';
+    h += '<p class="note">五行のバランスは、命式の天干と地支を1つ1点、合う組を1組1.5点として数えます。大運と流年も1点ずつ加え、合う組はすべて数えます。合は2つの柱が結びついて生まれる働きなので、1つの星より強く見ています。図の4つの層と、下のバーは、この数え方の内訳です。</p>';
     h += '<p class="note">見えていない星の補い方は、ひとつではありません。その星を持つ人と付き合うことも、その一つで、いちばん簡単な補い方です。</p>';
     h += '<p class="note">多すぎる星を整えるときも同じです。その星を抑える星を持つ人と付き合うと、偏りがやわらぎやすくなります。</p>';
     h += gogyoAdjustmentHtml(r.groups, levels);
     var bal = gogyoBalanceItems(r, points, levels);
     h+='<details class="more inner"><summary>もっと読む</summary>';
     h+=bal.map(function(a){return '<h4>'+illustImg(a.elem, 'gogyo-illust')+tyWrap(a.title)+'</h4>'+dedupParas(a.text);}).join('');
-    h+='<p class="note">●は命式の天干と地支を数えたものです。ほかの記号は、組み合わせや今の流れを示します。</p></details>';
-    h+='<h3>今の流れ</h3><p>＋はこの10年、⊕は今年のテーマです。生まれ持った数が増減したわけではありません。下の「大運・今年・今月」で、いま試したいことを一つ選んでみましょう。</p></section>';
+    h+='<p class="note">図の内側の2層（命式の干支・命式の合）は、生まれ持った五行の数です。濃い紫の線は、その合計の輪郭です。</p></details>';
+    h+='<h3>今の流れ</h3><p>図の外側のピンクの層は、この10年（大運）と今年（流年）、その時期の合が加わって増えた分です。生まれ持った数が増減したわけではなく、いまの時期に力を出しやすい五行が見えているだけです。下の「大運・今年・今月」で、いま試したいことを一つ選んでみましょう。</p></section>';
     return h;
   }
 
@@ -1976,7 +2126,7 @@
 
     h += '<div class="chapter" id="ch2">' + chapterHead('2', 'あなたの中の組み合わせ');
     h += natalRelsHtml(r);
-    h += gogyoSectionHtml(r, 'g1', 'あなた');
+    h += gogyoSectionHtml(r, 'g1');
     h += '</div>';
 
     if (r.daiunInfo || r.current) {
