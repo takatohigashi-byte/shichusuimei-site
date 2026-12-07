@@ -951,7 +951,6 @@
       return '<span class="cell-unit meishiki-star">' + tyCell(s) + '</span>';
     });
     h += row(qText('juniun', '十二運'), function (p) { return '<span class="cell-unit">' + tyCell(p.juniun) + '</span>'; });
-    h += row(ty('地支') + '<br>' + ty('通変星') + qTip('tsuhen', '通変星'), function (p) { return '<span class="cell-unit">' + tyCell(p.branchStar) + '</span>'; });
     h += row(qText('zokan', '蔵干'), function (p) { return '<span class="cell-stack">' + kanYomi(p.zokan) + '<span class="cell-unit meishiki-star">' + tyCell(p.zokanStar) + '</span></span>'; });
     h += row(qText('nayin', '納音'), function (p, c) {
       var name = c === 'day' && nayinHref ? ty(r.nayinDay, null, nayinHref) : tyCell(p.nayin);
@@ -1306,7 +1305,7 @@
       var p = r.pillars[c], label = columns[c];
       if (!p) return;
       if (['死', '墓', '絶', '病'].indexOf(p.juniun) >= 0) add(p.juniun, label + 'の十二運');
-      [['天干通変星', p.stemStar], ['地支通変星', p.branchStar], ['蔵干', p.zokanStar]].forEach(function (row) {
+      [['天干通変星', p.stemStar], ['蔵干', p.zokanStar]].forEach(function (row) {
         if (['傷官', '敗財', '劫財', '偏官'].indexOf(row[1]) >= 0) add(row[1], label + 'の' + row[0]);
       });
       if (p.branch === r.youjin) add('羊刃', '命式のポイント（' + label + 'の' + p.branch + '）');
@@ -1585,7 +1584,7 @@
     function hasStar(labs, star) {
       return labs.some(function (l) {
         var p = pillarOf[l];
-        return !!p && (p.stemStar === star || p.branchStar === star || p.zokanStar === star);
+        return !!p && (p.stemStar === star || p.zokanStar === star);
       });
     }
     function labsOf(x) {
