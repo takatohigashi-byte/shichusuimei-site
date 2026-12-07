@@ -1579,7 +1579,7 @@
   function natalRelsHtml(r) {
     var h = '<section class="card" id="guide-rels"><h2>あなたの持ち味が重なるところ</h2><p>上の「人生の中心（月柱）」で見た月の柱と、日の柱を、今度は組み合わせて見ます。書かれていることを今の暮らしと照らし合わせ、しっくりくる部分だけを使ってください。</p>';
     var rel = r.relations || {}, n = 0;
-    var titles = { kangou: '大切にしたい2つの思いが、手を結んでいる', shigou: '暮らしの土台どうしが、しっかり結びついている', hankai: 'あとひとつそろえば、大きな力にまとまる', sankyoku: '3つの柱の力が、ひとつにまとまる', chuu: '正反対のふたつが、向かい合っている', kei: 'がんばりどころに、負担がたまりやすい', gai: '小さなずれが、積み重なりやすい', ha: '決まりかけたことが、途中で形を変えやすい', tensen: '心も暮らしも、大きく動きやすい' };
+    var titles = { kangou: '大切にしたい2つの思いが、手を結んでいる（干合）', shigou: '暮らしの土台どうしが、しっかり結びついている（支合）', hankai: 'あとひとつそろえば、大きな力にまとまる（半会）', sankyoku: '3つの柱の力が、ひとつにまとまる（三合局）', chuu: '正反対のふたつが、向かい合っている（冲）', kei: 'がんばりどころに、負担がたまりやすい（刑）', gai: '小さなずれが、積み重なりやすい（害）', ha: '決まりかけたことが、途中で形を変えやすい（破）', tensen: '心も暮らしも、大きく動きやすい（天戦地冲）' };
     var pillarOf = { '時': r.pillars.hour, '日': r.pillars.day, '月': r.pillars.month, '年': r.pillars.year };
     function hasStar(labs, star) {
       return labs.some(function (l) {
