@@ -2183,6 +2183,7 @@
       h += '</div>';
     }
 
+    h += '<section class="card"><p class="note">四柱推命は、昔から使われてきた統計学の一種で、人生の天気予報のようなものです。雨が降ったら、傘をさす。晴れた日は、外で活動する。天気予報と同じように、外れることもあるでしょう。ただ、上手に生活に取り入れると、毎日を少し過ごしやすくするヒントになります。ぜひ活用してみてください。</p></section>';
     h += '<details class="more" id="guide-detail"><summary>命式のポイントを見る</summary>';
     h += '<section class="card" id="guide-points"><h2>' + ty('命式') + 'のポイント</h2>' + pointsKv(r) + '</section>';
     h += '</details>';
