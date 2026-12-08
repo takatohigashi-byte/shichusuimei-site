@@ -581,8 +581,8 @@ th{background:rgba(253,238,230,.92)}
     <p class="note" id="savedNote" hidden>前回の入力は、この端末の中だけに覚えています（サーバーには送りません）。<button type="button" id="forgetInput">端末の記憶を消す</button></p>
     <details id="debugSettings" hidden>
       <summary>計算設定（検証用）</summary>
-      <label>節入り判定<select id="mode"><option value="excel">簡易（日付のみで判定）</option><option value="precise" selected>精密（節入り時刻・JST）※標準</option></select></label>
-      <label>蔵干の取り方<select id="zokanMode"><option value="since" selected>節入りからの日数※標準</option><option value="excel">次の節入りまでの日数</option></select></label>
+      <label>節入り判定<select id="mode"><option value="simple">簡易（日付のみで判定）</option><option value="precise" selected>精密（節入り時刻・JST）※標準</option></select></label>
+      <label>蔵干の取り方<select id="zokanMode"><option value="since" selected>節入りからの日数※標準</option><option value="next">次の節入りまでの日数</option></select></label>
     </details>
   </form>
   <p class="warn" id="err"></p>
@@ -737,7 +737,9 @@ th{background:rgba(253,238,230,.92)}
 <article class="term" id="t-正官"><div class="illust"><img src="img/star-seikan.webp" alt="正官" loading="lazy"></div><h3>正官<span class="yomi">せいかん</span></h3><div class="tags"><span class="tag">通変星</span></div><p>日干を整える、もうひとつの星です。「信頼」と「責任」、社会との約束をあらわします。決められた役割を丁寧に果たすことで、まわりからの安心と評価が育っていきやすい星です。</p></article>
 <article class="term" id="t-偏印"><div class="illust"><img src="img/star-henin.webp" alt="偏印" loading="lazy"></div><h3>偏印<span class="yomi">へんいん</span></h3><div class="tags"><span class="tag">通変星</span></div><p>日干を生み、支える星のひとつで、「直感」と「ユニークな学び」をあらわします。普通とは少しちがう角度から物事を見られるのが魅力です。自分だけの得意を深めていける星です。</p></article>
 <article class="term" id="t-印綬"><div class="illust"><img src="img/star-inju.webp" alt="印綬" loading="lazy"></div><h3>印綬<span class="yomi">いんじゅ</span></h3><div class="tags"><span class="tag">通変星</span></div><p>日干を生み、守ってくれる星です。「学び」と「助け」、知識や人からのサポートをあらわします。勉強や師匠、家族の応援など、あなたを育ててくれる縁と結びつきやすい星です。</p></article>
-</div></section><section class="sec" id="sec-juniun"><h2>十二運　<span style="font-size:.8rem;font-weight:normal;color:#9a8494">じゅうにうん</span></h2><p class="sec-lead">日干が、十二支のどこにいるかで見る、エネルギーの成長サイクルです。赤ちゃんから休み、また芽吹くまでの十二の段階です。</p><div class="cards"><article class="term" id="t-長生"><div class="illust"><img src="img/junmotif-chosei.webp" alt="長生" loading="lazy"></div><h3>長生<span class="yomi">ちょうせい</span></h3><div class="tags"><span class="tag">十二運</span></div><p>命が芽吹き、人生がスタートする段階です。新しいことを始める力と、すくすく育つエネルギーをあらわします。はじまりの希望に満ちた、やわらかな強さのときです。</p></article>
+</div></section><section class="sec" id="sec-juniun"><h2>十二運　<span style="font-size:.8rem;font-weight:normal;color:#9a8494">じゅうにうん</span></h2><p class="sec-lead">十二運は、人の一生の流れを十二の段階にたとえたものです。命が宿る「胎」から始まり、育ち、盛りを迎え、やがて静かに終わって、また「胎」へ戻っていく。その巡りの順に並べているので、並びそのものにも意味があります。</p><div class="cards"><article class="term" id="t-胎"><div class="illust"><img src="img/junmotif-tai.webp" alt="胎" loading="lazy"></div><h3>胎<span class="yomi">たい</span></h3><div class="tags"><span class="tag">十二運</span></div><p>新しい命が、まだ見えないところで形を結びはじめる段階です。アイデアやご縁の「卵」が、静かに育っていくイメージです。焦らず温めることで、やがて芽が見えるようになります。</p></article>
+<article class="term" id="t-養"><div class="illust"><img src="img/junmotif-yo.webp" alt="養" loading="lazy"></div><h3>養<span class="yomi">よう</span></h3><div class="tags"><span class="tag">十二運</span></div><p>まだ小さい命が、大切に守られて育つ段階です。サポートを受けとり、土台をゆっくり育てる時期のイメージです。栄養をたっぷりもらって、次の長生へつながっていきます。</p></article>
+<article class="term" id="t-長生"><div class="illust"><img src="img/junmotif-chosei.webp" alt="長生" loading="lazy"></div><h3>長生<span class="yomi">ちょうせい</span></h3><div class="tags"><span class="tag">十二運</span></div><p>胎・養を経て、命がこの世に生まれ出る段階です。新しいことを始める力と、すくすく育つエネルギーをあらわします。はじまりの希望に満ちた、やわらかな強さのときです。</p></article>
 <article class="term" id="t-沐浴"><div class="illust"><img src="img/junmotif-mokuyoku.webp" alt="沐浴" loading="lazy"></div><h3>沐浴<span class="yomi">もくよく</span></h3><div class="tags"><span class="tag">十二運</span></div><p>生まれた命が水で洗われ、世の中に出ていく段階です。人との出会いが広がり、感性や社交性が磨かれやすいイメージです。流れに身をまかせながら、自分らしさを見つけていくときです。</p></article>
 <article class="term" id="t-冠帯"><div class="illust"><img src="img/junmotif-kantai.webp" alt="冠帯" loading="lazy"></div><h3>冠帯<span class="yomi">かんたい</span></h3><div class="tags"><span class="tag">十二運</span></div><p>衣服を整え、役割を帯びはじめる段階です。身だしなみや覚悟が整い、少しずつ表舞台に立てる力をあらわします。自信の芽が、外からも見えるようになってくるときです。</p></article>
 <article class="term" id="t-建禄"><div class="illust"><img src="img/junmotif-kenroku.webp" alt="建禄" loading="lazy"></div><h3>建禄<span class="yomi">けんろく</span></h3><div class="tags"><span class="tag">十二運</span></div><p>自分の足で立ち、なりわいを立てる段階です。自立と実務の力が安定し、毎日を着実に進められるイメージです。自分のペースで、しっかりと成果を積めるときです。</p></article>
@@ -747,8 +749,6 @@ th{background:rgba(253,238,230,.92)}
 <article class="term" id="t-死"><div class="illust"><img src="img/junmotif-shi.webp" alt="死" loading="lazy"></div><h3>死<span class="yomi">し</span></h3><div class="tags"><span class="tag">十二運</span></div><p>ひとつの形が終わり、次のいのちへバトンを渡す段階です。こわい意味ではなく、「手放し」と「生まれ変わり」のシンボルです。古い役割をそっと置いて、新しい自分の準備を始めるときです。</p></article>
 <article class="term" id="t-墓"><div class="illust"><img src="img/junmotif-bo.webp" alt="墓" loading="lazy"></div><h3>墓<span class="yomi">ぼ</span></h3><div class="tags"><span class="tag">十二運</span></div><p>力を蔵の中にしまい、守って蓄える段階です。「お墓」というより、宝物をしまっておく倉庫のイメージです。表に出さず内側で熟成させることで、次に使う力が整っていきます。</p></article>
 <article class="term" id="t-絶"><div class="illust"><img src="img/junmotif-zetsu.webp" alt="絶" loading="lazy"></div><h3>絶<span class="yomi">ぜつ</span></h3><div class="tags"><span class="tag">十二運</span></div><p>いったんゼロになり、余白が生まれる段階です。何もないようでいて、次の種を待つ静かな時間です。終わりではなく、リセットして再スタートするための間（ま）です。</p></article>
-<article class="term" id="t-胎"><div class="illust"><img src="img/junmotif-tai.webp" alt="胎" loading="lazy"></div><h3>胎<span class="yomi">たい</span></h3><div class="tags"><span class="tag">十二運</span></div><p>新しい命が、まだ見えないところで形を結びはじめる段階です。アイデアやご縁の「卵」が、静かに育っていくイメージです。焦らず温めることで、やがて芽が見えるようになります。</p></article>
-<article class="term" id="t-養"><div class="illust"><img src="img/junmotif-yo.webp" alt="養" loading="lazy"></div><h3>養<span class="yomi">よう</span></h3><div class="tags"><span class="tag">十二運</span></div><p>まだ小さい命が、大切に守られて育つ段階です。サポートを受けとり、土台をゆっくり育てる時期のイメージです。栄養をたっぷりもらって、次の長生へつながっていきます。</p></article>
 </div></section><section class="sec" id="sec-gou"><h2>合と冲　<span style="font-size:.8rem;font-weight:normal;color:#9a8494">ごうとちゅう</span></h2><p class="sec-lead">干支どうしの結びつきや、動きの関係です。合は手をつなぐ働き、冲などは変化のきっかけとして見ます。良い悪いではなく、流れの質を知る手がかりです。</p><div class="cards"><article class="term" id="t-干合"><div class="illust"><img src="img/go-kango.webp" alt="干合" loading="lazy"></div><h3>干合<span class="yomi">かんごう</span></h3><div class="tags"><span class="tag">合</span></div><p>天干どうしが手をつなぐ結びつきです。ふたつの干が協力し、新しい五行の流れを生むことがあります。人と人とのご縁でも、深く結びつきやすいイメージとして語られます。</p></article>
 <article class="term" id="t-支合"><div class="illust"><img src="img/go-shigo.webp" alt="支合" loading="lazy"></div><h3>支合<span class="yomi">しごう</span></h3><div class="tags"><span class="tag">合</span></div><p>地支どうしがペアになる結びつきです。内側で気が通いあい、安定した協力関係をつくりやすい働きです。ふたつの力がひとつに重なると、落ち着いた流れが生まれます。</p></article>
 <article class="term" id="t-半会"><div class="illust"><img src="img/go-hankai.webp" alt="半会" loading="lazy"></div><h3>半会<span class="yomi">はんかい</span></h3><div class="tags"><span class="tag">合</span></div><p>三合局（3つの地支がそろう形）のうち、2つがそろった状態です。完成手前のチームワークで、もうひとつが加わると力が明確になりやすいイメージです。いまある2つの力を活かすだけでも、流れは動きはじめます。</p></article>
@@ -816,12 +816,12 @@ th{background:rgba(253,238,230,.92)}
 </div>
 <script src="vendor/html2canvas.min.js?v=20261130b"></script>
 <script src="vendor/jspdf.umd.min.js?v=20261130b"></script>
-<script src="tables.js?v=20261130b"></script>
-<script src="shichu.js?v=20261130b"></script>
-<script src="texts.js?v=20261206r"></script>
+<script src="tables.js?v=20261208c"></script>
+<script src="shichu.js?v=20261208c"></script>
+<script src="texts.js?v=20261208d"></script>
 <script src="hoshi.js?v=20261202a"></script>
 <script src="illust.js?v=20261206r"></script>
-<script src="app.js?v=20261208a"></script>
+<script src="app.js?v=20261208d"></script>
 <script src="install.js?v=20261201a"></script>
 </body>
 </html>
