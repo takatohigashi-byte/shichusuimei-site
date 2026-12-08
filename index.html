@@ -581,8 +581,8 @@ th{background:rgba(253,238,230,.92)}
     <p class="note" id="savedNote" hidden>前回の入力は、この端末の中だけに覚えています（サーバーには送りません）。<button type="button" id="forgetInput">端末の記憶を消す</button></p>
     <details id="debugSettings" hidden>
       <summary>計算設定（検証用）</summary>
-      <label>節入り判定<select id="mode"><option value="excel">簡易（日付のみで判定）</option><option value="precise" selected>精密（節入り時刻・JST）※標準</option></select></label>
-      <label>蔵干の取り方<select id="zokanMode"><option value="since" selected>節入りからの日数※標準</option><option value="excel">次の節入りまでの日数</option></select></label>
+      <label>節入り判定<select id="mode"><option value="simple">簡易（日付のみで判定）</option><option value="precise" selected>精密（節入り時刻・JST）※標準</option></select></label>
+      <label>蔵干の取り方<select id="zokanMode"><option value="since" selected>節入りからの日数※標準</option><option value="next">次の節入りまでの日数</option></select></label>
     </details>
   </form>
   <p class="warn" id="err"></p>
@@ -816,9 +816,9 @@ th{background:rgba(253,238,230,.92)}
 </div>
 <script src="vendor/html2canvas.min.js?v=20261130b"></script>
 <script src="vendor/jspdf.umd.min.js?v=20261130b"></script>
-<script src="tables.js?v=20261130b"></script>
-<script src="shichu.js?v=20261130b"></script>
-<script src="texts.js?v=20261206r"></script>
+<script src="tables.js?v=20261208c"></script>
+<script src="shichu.js?v=20261208c"></script>
+<script src="texts.js?v=20261208c"></script>
 <script src="hoshi.js?v=20261202a"></script>
 <script src="illust.js?v=20261206r"></script>
 <script src="app.js?v=20261208b"></script>

@@ -1,8 +1,7 @@
 /*
- * 市中水明 四柱推命エンジン（試作）
- * 計算ロジックは Excel「四柱暫定.xlsx」(シート「四柱相性」) の数式を JavaScript に移植したもの。
- * 各関数のコメントに、対応する Excel セルを記載。
- * 「精密モード」は天文計算による節入り時刻(JST)を使う追加オプション（Excel には無い）。
+ * 四柱推命の計算エンジン。
+ * 精密モードは天文計算による節入り時刻（JST）で判定する。
+ * 簡易モードは公開されている二十四節気の略算式で節入り日を求める。
  */
 (function (root) {
   'use strict';
@@ -12,7 +11,7 @@
   }
 
   // ---- 基本表 ----
-  // Excel 流の番号: 六十干支 1=甲子 … 60=癸亥。天干番号 = idx%10 (甲1…壬9, 癸0)。地支番号 = idx%12 (子1…戌11, 亥0)
+  // 六十干支は甲子を1、癸亥を60とし、天干は10、地支は12で割った余りで引く。
   var STEM_BY_NUM = ['癸', '甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬'];
   var BRANCH_BY_NUM = ['亥', '子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌'];
   var STEMS = '甲乙丙丁戊己庚辛壬癸', BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
@@ -21,7 +20,7 @@
   // 地支の通変星（体の陰陽）: 鑑定書PDFの最下段と一致することを確認済み（spec.md 参照）
   var BRANCH_BODY_STEM = { 子: '壬', 丑: '己', 寅: '甲', 卯: '乙', 辰: '戊', 巳: '丁', 午: '丙', 未: '己', 申: '庚', 酉: '辛', 戌: '戊', 亥: '癸' };
   var ELEMS = ['木', '火', '土', '金', '水'];
-  // 節（月の始まり）: Excel AD207:AJ222 の定数 D, A
+  // 各月の起点となる節の名称と、二十四節気の略算式の係数 D・A。
   var SETSU_NAME = { 1: '小寒', 2: '立春', 3: '啓蟄', 4: '清明', 5: '立夏', 6: '芒種', 7: '小暑', 8: '立秋', 9: '白露', 10: '寒露', 11: '立冬', 12: '大雪' };
   var SETSU_DA = { 1: [6.3811, 0.242778], 2: [4.8693, 0.242713], 3: [6.3968, 0.242512], 4: [5.628, 0.242231], 5: [6.3771, 0.241945], 6: [6.5733, 0.241731], 7: [8.0091, 0.241642], 8: [8.4102, 0.241703], 9: [8.5186, 0.241898], 10: [9.1414, 0.242179], 11: [8.2396, 0.242469], 12: [7.9152, 0.242689] };
 
@@ -32,26 +31,26 @@
   function stemNum(s) { return STEM_BY_NUM.indexOf(s); }
   function branchNum(b) { return BRANCH_BY_NUM.indexOf(b); }
 
-  // Excel シリアル値（1900-03-01 以降は Excel と一致）
+  // 1899年12月30日を起点とする暦日番号。小数部で日内の時刻を表す。
   var BASE = Date.UTC(1899, 11, 30);
   function serial(y, m, d) { return Math.round((Date.UTC(y, m - 1, d) - BASE) / 86400000); }
   function fromSerial(s) { var d = new Date(BASE + s * 86400000); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; }
-  function excelRound(x) { return x >= 0 ? Math.floor(x + 0.5) : -Math.floor(-x + 0.5); }
+  function roundHalfAwayFromZero(x) { return x >= 0 ? Math.floor(x + 0.5) : -Math.floor(-x + 0.5); }
 
   // ---- 節入り ----
-  // Excel AI209 等: 日 = INT(D + A*(年補正-1900) - INT((年補正-1900)/4))、1・2月は 年補正 = 年-1
-  function excelSetsuDay(y, m) {
+  // 公開されている二十四節気の略算式。1・2月は前年を基準にし、4年ごとの閏日数を差し引く。
+  function simpleSetsuDay(y, m) {
     var yc = m < 3 ? y - 1 : y, da = SETSU_DA[m], t = yc - 1900;
     return Math.floor(da[0] + da[1] * t - Math.floor(t / 4));
   }
-  // 節入りの時点（シリアル値、小数部=時刻）。excel モードは日付のみ（その日の 0:00 扱い）
+  // 精密モードでは時刻表を参照し、表にない年や簡易モードでは略算した節入り日の0時を使う。
   function setsuPoint(y, m, mode) {
     if (mode === 'precise' && SETSU[String(y)]) {
       var s = SETSU[String(y)][m - 1];
       var mm = +s.slice(0, 2), dd = +s.slice(2, 4), hh = +s.slice(4, 6), mi = +s.slice(6, 8);
       return serial(y, mm, dd) + (hh * 60 + mi) / 1440;
     }
-    return serial(y, m, excelSetsuDay(y, m));
+    return serial(y, m, simpleSetsuDay(y, m));
   }
   // 出生時点の前後の節入り
   function setsuAround(t, mode) {
@@ -64,19 +63,19 @@
   }
 
   // ---- 四柱 ----
-  // 年柱 Excel O1: MOD(年-1900+37,60)、立春前なら -1
+  // 年の干支は1900年の庚子を基準に巡らせ、立春前は前年の干支を使う。
   function yearPillar(y, t, mode) {
     var raw = mod60(y - 1900 + 37);
     return t < setsuPoint(y, 2, mode) ? mod60(raw - 1) : raw;
   }
-  // 月柱 Excel N1: MOD(年干支番号(立春補正なし)*12 + 月 - 10, 60)、その月の節入り前なら -2、以後なら -1
+  // 年干に応じた寅月の干支から月ごとに進め、当月の節入り前は前月の干支を使う。
   function monthPillar(y, m, t, mode) {
     var rawY = mod60(y - 1900 + 37), base = mod60(rawY * 12 + m - 10);
     return t < setsuPoint(y, m, mode) ? mod60(base - 2) : mod60(base - 1);
   }
-  // 日柱 Excel M1: MOD(生年月日 - 1900/1/1 + 10, 60)
+  // 暦日番号に基準日の干支に合わせた補正を加え、六十干支を日ごとに進める。
   function dayPillar(s) { return mod60(s - 1 + 10); }
-  // 時柱 Excel L3: VLOOKUP(時刻, C193:H205, MOD(日干支,5)+2)
+  // 日干の五つの組ごとに子の刻の干支を決め、出生時刻の時支まで進める。
   //   子0:00 丑1:00 寅3:00 … 亥21:00 子23:00（23時以降は日柱はそのまま、時干は翌日の子の刻）
   function hourOffset(minutes) {
     if (minutes < 60) return 0;
@@ -89,25 +88,25 @@
   }
 
   // ---- 星 ----
-  // 通変星 Excel G4 等: 日干が陽(番号奇数)なら Q228:AA237（「敗財」表記）、陰なら D228:N237（「劫財」表記）
+  // 日干と相手の干の五行関係・陰陽から通変星を引く。陽日干は敗財、陰日干は劫財と表記する。
   function tsuhen(dayIdx, stem) {
     var tbl = (dayIdx % 2 === 0) ? T.tsu_even : T.tsu_odd;
     return tbl[dayIdx % 10][stemNum(stem)];
   }
-  // 十二運 Excel G5 等: VLOOKUP(MOD(日,10), D242:P251, MOD(柱,12)+2)
+  // 日干の長生から地支までの巡りに基づく十二運を表から引く。
   function juniun(dayIdx, branch) { return T.juni[dayIdx % 10][branchNum(branch)]; }
-  // 蔵干 Excel G7 等: VLOOKUP(O8, K297:W326, 地支) ／ O8 = 次の節入り日 - 生年月日 + 1（30超は30）
-  function zokanExcel(daysIdx, branch) { var r = Math.max(1, Math.min(30, daysIdx)); return T.zokan[r - 1][branchNum(branch)]; }
-  // 空亡 Excel M8
+  // 地支と月律分野の日数から蔵干を選ぶ。日数は1〜30に収める。
+  function zokanForDay(daysIdx, branch) { var r = Math.max(1, Math.min(30, daysIdx)); return T.zokan[r - 1][branchNum(branch)]; }
+  // 日柱の属する旬の十干に配されない二支が空亡。
   function kubou(dayIdx) {
     if (dayIdx < 11) return '戌亥'; if (dayIdx < 21) return '申酉'; if (dayIdx < 31) return '午未';
     if (dayIdx < 41) return '辰巳'; if (dayIdx < 51) return '寅卯'; return '子丑';
   }
-  // 納音（一般的な定義。Excel C270:I329 にも列があるが一部データ破損あり）
+  // 納音は甲子から六十干支の隣り合う二つずつに配する。
   var NAYIN = ['海中金', '爐中火', '大林木', '路傍土', '剣鋒金', '山頭火', '澗下水', '城頭土', '白鑞金', '楊柳木', '泉中水', '屋上土', '霹靂火', '松柏木', '長流水', '沙中金', '山下火', '平地木', '壁上土', '金箔金', '覆燈火', '天河水', '大駅土', '釵釧金', '桑柘木', '大渓水', '沙中土', '天上火', '石榴木', '大海水'];
   function nayin(idx) { return NAYIN[Math.floor((idx - 1) / 2)]; }
 
-  // ---- 神殺（Excel には無い。鑑定書PDFの表示と照合して一致した一般的定義のみ） ----
+  // ---- 神殺（日干や月支に応じて干支を配する） ----
   var TENOTSU = { 甲: '丑未', 戊: '丑未', 庚: '丑未', 乙: '子申', 己: '子申', 丙: '亥酉', 丁: '亥酉', 辛: '寅午', 壬: '卯巳', 癸: '卯巳' };
   var YOUJIN = { 甲: '卯', 乙: '辰', 丙: '午', 丁: '未', 戊: '午', 己: '未', 庚: '酉', 辛: '戌', 壬: '子', 癸: '丑' };
   var TENTOKU = { 寅: '丁', 卯: '申', 辰: '壬', 巳: '辛', 午: '亥', 未: '甲', 申: '癸', 酉: '寅', 戌: '丙', 亥: '乙', 子: '巳', 丑: '庚' };
@@ -141,7 +140,7 @@
 
   // ---- 干支の関係 ----
   var KANGOU_ELEM = { 甲己: '土', 乙庚: '金', 丙辛: '水', 丁壬: '木', 戊癸: '火' };
-  var SHIGOU_ELEM = { 子丑: '土', 寅亥: '木', 卯戌: '火', 辰酉: '金', 巳申: '水', 午未: '火' }; // 午未: Excel は火
+  var SHIGOU_ELEM = { 子丑: '土', 寅亥: '木', 卯戌: '火', 辰酉: '金', 巳申: '水', 午未: '火' }; // 午未の支合は火に配する。
   var SANGOU = [['申', '子', '辰', '水'], ['亥', '卯', '未', '木'], ['寅', '午', '戌', '火'], ['巳', '酉', '丑', '金']];
   var CHUU = ['子午', '丑未', '寅申', '卯酉', '辰戌', '巳亥'];
   var KEI = ['子卯', '寅巳', '巳申', '寅申', '丑戌', '戌未', '丑未']; // 三刑（ペア単位）
@@ -175,12 +174,12 @@
   }
 
   // ---- メイン計算 ----
-  // input: {y,m,d, hour (null=不明), minute, gender:'男'|'女', mode:'excel'|'precise', zokanMode:'excel'|'since', target:{y,m,d}}
+  // input: {y,m,d, hour (null=不明), minute, gender:'男'|'女', mode:'simple'|'precise', zokanMode:'next'|'since', target:{y,m,d}}
   function compute(input) {
-    var mode = input.mode || 'excel';
+    var mode = input.mode || 'simple';
     var minutes = (input.hour === null || input.hour === undefined || input.hour === '') ? null : (+input.hour * 60 + (+input.minute || 0));
     var s = serial(input.y, input.m, input.d);
-    var t = (mode === 'precise' && minutes !== null) ? s + minutes / 1440 : s; // excel モードは日付のみで比較
+    var t = (mode === 'precise' && minutes !== null) ? s + minutes / 1440 : s; // 簡易モードでは出生時刻を節入り判定に使わない。
     var Y = yearPillar(input.y, t, mode);
     var M = monthPillar(input.y, input.m, t, mode);
     var D = dayPillar(s);
@@ -188,16 +187,15 @@
     var dayStem = kanshi(D)[0];
 
     var around = setsuAround(t, mode);
-    // 蔵干の日数: 講義資料（上級① p8「地支蔵干一覧表 理論①」）は「節入りよりの日数」。
-    // Excel O8 は「次の節入り日 - 生年月日 + 1」（＝次の節入りまでの日数）になっており、資料と逆向き。
-    // 既定は資料どおり 'since'。'excel' を指定すると Excel の値を再現する。
-    var zokanDays = input.zokanMode === 'excel'
-      ? Math.floor(around.next.t) - Math.floor(t) + 1 // Excel O8
+    // 蔵干の日数は節入り日から数える（since）。next は次の節入り日までの暦日差を使う。
+    // どちらも暦日差に1を加える。
+    var zokanDays = input.zokanMode === 'next'
+      ? Math.floor(around.next.t) - Math.floor(t) + 1
       : Math.floor(t) - Math.floor(around.prev.t) + 1;
 
     function pillarInfo(idx, isDay) {
       if (idx === null) return null;
-      var k = kanshi(idx), st = k[0], br = k[1], zk = zokanExcel(zokanDays, br);
+      var k = kanshi(idx), st = k[0], br = k[1], zk = zokanForDay(zokanDays, br);
       return {
         idx: idx, name: k, stem: st, branch: br,
         stemStar: isDay ? '（日主）' : tsuhen(D, st),
@@ -209,14 +207,15 @@
     }
     var pillars = { hour: pillarInfo(H), day: pillarInfo(D, true), month: pillarInfo(M), year: pillarInfo(Y) };
 
-    // 大運 Excel P1/P3/P4/J1
+    // 大運は年干の陰陽と性別で順逆を決め、出生と前後の節入りの暦日差に1を加えて数える。
+    // 3日を1年とし、順行は切り捨て、逆行は四捨五入。日数が6〜30の範囲外なら10年とする。
     var gender = input.gender;
-    var forward = null, unRaw = null, un = null, P1 = null;
+    var forward = null, unRaw = null, un = null, setsuDays = null;
     if (gender === '男' || gender === '女') {
       forward = gender === '男' ? (Y % 2 === 1) : (Y % 2 === 0);
-      P1 = forward ? Math.abs(Math.floor(around.next.t) - Math.floor(t)) + 1 : Math.abs(Math.floor(t) - Math.floor(around.prev.t)) + 1;
-      unRaw = forward ? Math.floor(P1 / 3) : excelRound(P1 / 3);
-      un = (P1 < 6 || P1 > 30) ? 10 : unRaw;
+      setsuDays = forward ? Math.abs(Math.floor(around.next.t) - Math.floor(t)) + 1 : Math.abs(Math.floor(t) - Math.floor(around.prev.t)) + 1;
+      unRaw = forward ? Math.floor(setsuDays / 3) : roundHalfAwayFromZero(setsuDays / 3);
+      un = (setsuDays < 6 || setsuDays > 30) ? 10 : unRaw;
     }
     var daiun = [];
     if (un) for (var k = 0; k < 10; k++) {
@@ -224,7 +223,7 @@
       daiun.push({ from: k * un + 1, to: (k + 1) * un, idx: di, name: dk, stemStar: tsuhen(D, dk[0]), juniun: juniun(D, dk[1]), branchStar: tsuhen(D, BRANCH_BODY_STEM[dk[1]]) });
     }
 
-    // 対象日（流年・流月・流日）と年齢 Excel P5
+    // 対象日の流年・流月・流日を求め、出生・対象日の立春前後を考慮した数え年で大運を選ぶ。
     var tg = input.target, cur = null;
     if (tg) {
       var ts = serial(tg.y, tg.m, tg.d);
@@ -237,10 +236,10 @@
       cur = { age: age, ryunen: star(ly), ryugetsu: star(lm), ryujitsu: star(ld), daiun: dCur ? Object.assign(star(dCur.idx), { from: dCur.from, to: dCur.to }) : null };
     }
 
-    // 五行（四柱の天干・地支の数）Excel BG12:BG16 (●)
+    // 四柱の天干と地支を、それぞれの五行に一つずつ数える。
     var gogyo = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
     ['hour', 'day', 'month', 'year'].forEach(function (p) { var q = pillars[p]; if (q) { gogyo[q.stemElem]++; gogyo[q.branchElem]++; } });
-    // 通変星の五行グループ Excel D79:F83
+    // 日干と各五行の関係から、比劫・食傷・財星・官星・印星の数を求める。
     var dayElem = STEM_ELEM[dayStem], groups = {};
     ['比劫', '食傷', '財星', '官星', '印星'].forEach(function (g, i) { groups[g] = { elem: ELEMS[mod(ELEMS.indexOf(dayElem) + i, 5)] }; groups[g].count = gogyo[groups[g].elem]; });
 
@@ -267,7 +266,7 @@
       getsurei: getsurei(dayStem, kanshi(M)[1]), nayinDay: nayin(D),
       setsu: { prev: around.prev, next: around.next, prevName: SETSU_NAME[around.prev.m], nextName: SETSU_NAME[around.next.m], prevDate: fromSerial(Math.floor(around.prev.t)), nextDate: fromSerial(Math.floor(around.next.t)) },
       zokanDays: zokanDays,
-      daiunInfo: un ? { forward: forward, P1: P1, unRaw: unRaw, un: un, replaced: un !== unRaw } : null,
+      daiunInfo: un ? { forward: forward, P1: setsuDays, unRaw: unRaw, un: un, replaced: un !== unRaw } : null,
       daiun: daiun, current: cur, gogyo: gogyo, groups: groups, relations: rel, relationsRun: relRun
     };
   }
@@ -297,7 +296,7 @@
 
   // 五行図の記号（●は compute() の gogyo＝四柱天干+地支）。
   // △は干合・支合・半会の化気（変化先の五行）、▲は三局の五行。
-  // 命式内に加え、大運・流年・流月との合も印す（Excel の BH は四柱の干合+支合のみで半会は含まない）。
+  // 合印は四柱・大運・流年の組み合わせから求める。
   // ＋／⊕は大運・流年の天干と地支の五行。×は生まれ月の季節五行（寅卯辰=木・巳午未=火・申酉戌=金・亥子丑=水）。
   function gogyoMarks(r) {
     var marks = {};
@@ -312,7 +311,7 @@
     if (r.current && r.current.daiun) addKS(r.current.daiun.name, 'daiun');
     if (r.current && r.current.ryunen) addKS(r.current.ryunen.name, 'ryunen');
     if (r.pillars && r.pillars.month) marks[SEASON[r.pillars.month.branch][1]].getsurei = true;
-    // 五行図の合印は四柱＋大運＋流年（Excel の四柱合＋行運合に相当）。月運の合は関係の文章側で示す。
+    // 流月を含む合は関係の文章で扱う。
     var figItems = natalItems(r);
     if (r.current) {
       if (r.current.daiun) figItems.push({ label: '大運', idx: r.current.daiun.idx });
@@ -389,7 +388,7 @@
     };
   }
 
-  var api = { compute: compute, kanshi: kanshi, kanshiIndex: kanshiIndex, tsuhen: tsuhen, juniun: juniun, nayin: nayin, excelSetsuDay: excelSetsuDay, setsuPoint: setsuPoint, serial: serial, STEMS: STEMS, BRANCHES: BRANCHES, SETSU_NAME: SETSU_NAME, relations: relations, relationsAll: relationsAll, gogyoMarks: gogyoMarks, compat: compat, natalItems: natalItems, luckItems: luckItems, KANGOU_ELEM: KANGOU_ELEM, SHIGOU_ELEM: SHIGOU_ELEM, SANGOU: SANGOU, STEM_ELEM: STEM_ELEM, BRANCH_ELEM: BRANCH_ELEM, SEASON: SEASON, ELEMS: ELEMS };
+  var api = { compute: compute, kanshi: kanshi, kanshiIndex: kanshiIndex, tsuhen: tsuhen, juniun: juniun, nayin: nayin, simpleSetsuDay: simpleSetsuDay, setsuPoint: setsuPoint, serial: serial, STEMS: STEMS, BRANCHES: BRANCHES, SETSU_NAME: SETSU_NAME, relations: relations, relationsAll: relationsAll, gogyoMarks: gogyoMarks, compat: compat, natalItems: natalItems, luckItems: luckItems, KANGOU_ELEM: KANGOU_ELEM, SHIGOU_ELEM: SHIGOU_ELEM, SANGOU: SANGOU, STEM_ELEM: STEM_ELEM, BRANCH_ELEM: BRANCH_ELEM, SEASON: SEASON, ELEMS: ELEMS };
   root.Shichu = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
