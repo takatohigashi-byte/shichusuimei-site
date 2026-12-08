@@ -983,7 +983,8 @@
       pointRow(ty('月令'), ty(r.getsurei.name, '月令')) +
       pointRow(ty('空亡'), kanshiYomi(r.kubou)) +
       pointRow(ty('天乙貴人'), kanshiYomi(r.tenotsu)) +
-      pointRow(ty('天徳（合）', '天徳貴人'), kanshiYomi(r.tentoku)) +
+      pointRow(ty('天徳貴人'), kanshiYomi(r.tentoku.charAt(0))) +
+      pointRow(ty('天徳合'), kanshiYomi(r.tentoku.charAt(1))) +
       pointRow(ty('羊刃'), kanshiYomi(r.youjin)) +
       pointRow(ty('納音（日柱）', '納音'), tyCell(r.nayinDay)) +
       pointRow(ty('命宮'), mk) + pointDates(r);
@@ -2298,11 +2299,24 @@
     var paras = text.split('\n\n').filter(Boolean);
     var heads = ['おふたりの中心', '日干の流れ'];
     var joins = ['kangou', 'shigou', 'hankai', 'sankyoku'].filter(function (key) { return c.between[key].length; });
+    var tensions = ['chuu', 'kei', 'gai'].filter(function (key) { return c.between[key] && c.between[key].length; });
+    var tensionNames = tensions.map(function (key) { return REL_NAMES[key]; }).join('・');
+    var oneLine;
+    if (joins.length) {
+      oneLine = 'おふたりの命式には、' + joins.map(function (key) { return REL_NAMES[key]; }).join('・') + 'が見られます。力を合わせるときに、自然とつながりやすい組み合わせです。';
+      if (tensions.length) {
+        oneLine += '一方で、' + tensionNames + 'も見られます。刺激や考え方の違いが、お互いの新しい気づきになることもあります。';
+      }
+    } else if (tensions.length) {
+      oneLine = '目立つ合は少なめで、' + tensionNames + 'が見られます。違いがあるからこそ刺激し合える組み合わせで、個性を保ったまま、ちょうどよい距離で歩ける関係と見ることもできます。';
+    } else {
+      oneLine = '目立つ合は少なめです。個性を保ったまま、ちょうどよい距離で歩ける組み合わせと見ることもできます。';
+    }
     var h = '';
     h += '<section class="card summary" id="guide-a-sum"><h2>ふたりの相性</h2><div class="sum-lines">';
     h += '<div class="sum-item"><span class="lbl">' + ty('日干') + 'の関係</span><p>' + esc(nameA) + 'は' + kanYomi(rA.dayStem) + '（' + esc(imgA) + '）、' + esc(nameB) + 'は' + kanYomi(rB.dayStem) + '（' + esc(imgB) + '）。' + tyCell(dr.kind) + '（' + esc(dayDetail) + '）です。</p></div>';
     h += '<div class="sum-item"><span class="lbl">五行の特徴</span><p>' + esc(nameA) + 'は' + esc(gogyoSummaryLine(rA, true)) + '　' + esc(nameB) + 'は' + esc(gogyoSummaryLine(rB, true)) + '</p></div>';
-    h += '<div class="sum-item"><span class="lbl">ひとこと</span><p>' + (joins.length ? 'おふたりの命式には、' + joins.map(function (key) { return REL_NAMES[key]; }).join('・') + 'が見られます。力を合わせるときに、自然とつながりやすい組み合わせです。' : '目立つ合は少なめです。個性を保ったまま、ちょうどよい距離で歩ける組み合わせと見ることもできます。') + '</p></div>';
+    h += '<div class="sum-item"><span class="lbl">ひとこと</span><p>' + oneLine + '</p></div>';
     h += '</div></section>';
 
     var setsuiriNames = [];

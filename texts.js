@@ -568,11 +568,11 @@ SHICHU_TEXTS.cycleStages = {
     action: '案を届けたい人に声をかけ、使える予算を整えます。',
     support: '誰に声をかけるか迷ったら、人をつなぐのが得意な人に相談してみてください。',
     next: '協力してくれる人と使える予算を一枚にまとめておくと、担当を決めるときに役立ちます。',
-    role: 'アイデアを協力者や予算につなぎます',
+    role: '人とのつながりや予算を集め、段取りを整えます',
     aid: '協力者と予算を一枚にまとめる'
   },
   官星: {
-    action: '集まった仲間と予算をもとに、担当と期限を決めます。',
+    action: '担当と期限を決め、ルールと進み具合を確かめながら進めます。',
     support: 'まず一週間の予定を立て、誰が何をするか決めておくと動き出しやすくなります。',
     next: 'その週にできたことは、次の振り返りに持ち寄れます。',
     role: '担当と期限を決めて計画を動かします',
@@ -654,15 +654,12 @@ SHICHU_TEXTS.compatCycleReading = function (a, b, strongestGrowth) {
   });
   var shared = rows.filter(function (row) { return row.max <= 1; });
   var summary = [];
-  if (highlights.length) {
-    summary.push(highlights.map(function (row, i) {
-      var entry = row.owner === b ? row.b : row.a;
-      var subject = row.owner ? row.owner.name + 'の' + row.group + '（' + entry.elem + entry.count + '）が' :
-        row.group + 'ではふたりが';
-      var role = stages[row.group].role;
-      return subject + (i === highlights.length - 1 ? role : role.slice(0, -2));
-    }).join('、') + '。');
-  }
+  highlights.forEach(function (row) {
+    var entry = row.owner === b ? row.b : row.a;
+    var subject = row.owner ? row.owner.name + 'の' + row.group + '（' + entry.elem + entry.count + '）が' :
+      row.group + 'ではふたりが';
+    summary.push(subject + stages[row.group].role + '。');
+  });
   if (strongestGrowth) {
     summary.push(strongestGrowth.from.person.name + 'の' + strongestGrowth.from.elem + 'が' +
       strongestGrowth.to.person.name + 'の' + strongestGrowth.to.elem + 'を育てる、' +
@@ -673,7 +670,7 @@ SHICHU_TEXTS.compatCycleReading = function (a, b, strongestGrowth) {
     summary.push(shared.map(function (row) {
       return row.group + 'では' + stages[row.group].aid;
     }).join('、') + 'など、人の手や習慣を取り入れると循環を続けやすくなります。');
-  } else if (summary.length < 2) {
+  } else if (!strongestGrowth || !highlights.length) {
     summary.push('それぞれの得意な段で手を貸し、終わったら学びを一行残すと、次の企画にも活かせます。');
   }
 
@@ -690,7 +687,12 @@ SHICHU_TEXTS.compatCycleReading = function (a, b, strongestGrowth) {
       var stage = stages[row.group];
       var label = row.group + (row.a.elem === row.b.elem ? '（' + row.a.elem + '）' : '');
       var detail;
-      if (row.max <= 1) {
+      if (row.max === 0) {
+        detail = label + 'は' + a.name + 'にも' + b.name + 'にも見当たりません。まわりの人や習慣の力を借りて育てていける部分です。' + stage.support;
+      } else if (row.max === 1 && row.owner) {
+        var absent = row.owner === a ? b : a;
+        detail = label + 'は' + absent.name + 'にはなく、' + row.owner.name + 'が控えめにもっています。' + stage.support;
+      } else if (row.max <= 1) {
         detail = label + 'は' + a.name + 'も' + b.name + 'も控えめです。' + stage.support;
       } else if (row.a.count >= 2 && row.b.count >= 2) {
         var amount = Math.min(row.a.count, row.b.count) >= 3 ? '存在感があります' : 'しっかりあります';
@@ -700,9 +702,15 @@ SHICHU_TEXTS.compatCycleReading = function (a, b, strongestGrowth) {
         var quieter = row.owner === a ? b : a;
         var star = named.indexOf(row.group) >= 0 ? row.owner.stars[row.group][0] : '';
         var actor = row.owner.name + (star ? '（' + star + '）' : '');
-        detail = label + 'は' + quieter.name + 'が控えめで、' + row.owner.name +
-          (row.max >= 3 ? 'に存在感があります。' : 'にはほどよくあります。') +
-          'まずは' + actor + 'が' + stage.action;
+        var quieterCount = row.owner === a ? row.b.count : row.a.count;
+        if (quieterCount === 0) {
+          detail = label + 'は' + quieter.name + 'にはなく、' + row.owner.name +
+            (row.max >= 3 ? 'に存在感があります。' : 'にほどよくあります。');
+        } else {
+          detail = label + 'は' + quieter.name + 'が控えめで、' + row.owner.name +
+            (row.max >= 3 ? 'に存在感があります。' : 'にはほどよくあります。');
+        }
+        detail += 'まずは' + actor + 'が' + stage.action;
       }
       return {
         group: row.group,
