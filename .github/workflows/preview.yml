@@ -1,0 +1,32 @@
+name: preview-upload
+on:
+  push:
+    branches:
+      - tmp-preview-4292fdce222e
+permissions:
+  contents: read
+concurrency:
+  group: preview-deploy
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: unpack
+        env:
+          K: ${{ secrets.PREVIEW_BUNDLE_KEY }}
+        run: |
+          mkdir site
+          openssl enc -d -aes-256-cbc -pbkdf2 -in bundle.enc -pass env:K | tar xz -C site
+          find site -type f | wc -l
+      - uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./site/
+          server-dir: coconomi-preview-4292fdce222e/
+          dangerous-clean-slate: false
