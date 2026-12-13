@@ -1500,6 +1500,17 @@
     return '<article class="rel-card"><p>' + esc(body) + '</p>' +
       (live ? '<p class="ikashi"><b>過ごし方：</b>' + esc(live) + '</p>' : '') + '</article>';
   }
+  function periodNotesHtml(r, label, star, period) {
+    var h = '';
+    if (star.stemStar === '偏官') {
+      h += '<p class="note">' + esc(T.periodNotes.shichisatsu.replace('{時期}', period)) + '</p>';
+    }
+    if (periodRelMap(r, label, star).gai.length) {
+      h += '<p class="note">' + esc(T.periodNotes.rokugai.replace('{時期}', period)) + '</p>';
+    }
+    return h;
+  }
+
   function luckRelHtml(r, label, star, periodTitle) {
     function buildNames(k, items, r, label, star, periodTitle) {
       var short = periodTitle.match(/^(今年|今月|この10年)/);
@@ -1668,6 +1679,52 @@
       });
     });
     if (!n) h += '<p>あなたの命式には、柱どうしの目立った組み合わせはありません。それぞれの柱が、ほかに引っぱられずに、そのままの持ち味で働く形です。足りないものがあるという意味ではありません。上で見たひとつひとつの持ち味から、使いやすいものを選んで生かしてください。</p>';
+    return h + '</section>';
+  }
+
+  function starCombosHtml(r) {
+    var year = r.pillars.year.stemStar;
+    var month = r.pillars.month.stemStar;
+    var stars = [year, month];
+    if (r.pillars.hour) stars.push(r.pillars.hour.stemStar);
+    var counts = {};
+    stars.forEach(function (star) {
+      if (star === '敗財') star = '劫財';
+      counts[star] = (counts[star] || 0) + 1;
+    });
+    var officers = (counts['偏官'] || 0) + (counts['正官'] || 0);
+    var hasWealth = counts['偏財'] || counts['正財'];
+    var hasShokan = counts['傷官'];
+    var hasShokushin = counts['食神'];
+    var hasKariShokan = (hasShokushin || 0) + (hasShokan || 0) >= 2;
+    var hasToushoku = hasShokushin && counts['偏印'];
+    var points = natalGogyoPoints(r);
+    var hasKaShokan = hasKariShokan && points[r.groups['食傷'].elem] >= 4;
+    var hasToushokuKaijo = hasToushoku && (hasWealth || points[r.groups['財星'].elem] >= 3);
+    var matches = {
+      hikenikki: year === '比肩' && month === '比肩',
+      goutatsu: counts['劫財'] && hasShokushin,
+      'kansatsu-konzatsu': (counts['比肩'] || counts['劫財']) && officers,
+      karishokan: hasKariShokan && !hasKaShokan,
+      kashokan: hasKaShokan,
+      'shokan-seizai': hasShokan && hasWealth,
+      toushoku: hasToushoku && !hasToushokuKaijo,
+      'toushoku-kaijo': hasToushokuKaijo,
+      'inju-shokan': hasShokan && (counts['印綬'] || counts['偏印']),
+      kansatsu: officers >= 2
+    };
+    var combos = T.starCombos;
+    var items = combos.items.filter(function (item) { return matches[item.id]; });
+    if (!items.length) return '';
+
+    var h = '<section class="card text"><h2>星の組み合わせ</h2><p class="note">' + esc(combos.intro) + '</p>';
+    items.forEach(function (item) {
+      h += '<h3>' + ty(item.name) + '（' + esc(item.yomi) + '）</h3>';
+      h += '<p class="note">' + esc(item.form).replace(/\n/g, '<br>') + '</p>';
+      item.reading.forEach(function (p) { h += '<p>' + esc(p) + '</p>'; });
+      h += '<h4>活かし方</h4>';
+      item.ikashi.forEach(function (p) { h += '<p>' + esc(p) + '</p>'; });
+    });
     return h + '</section>';
   }
 
@@ -2127,6 +2184,7 @@
 
     h += '<div class="chapter" id="ch2">' + chapterHead('2', 'あなたの中の組み合わせ');
     h += natalRelsHtml(r);
+    h += starCombosHtml(r);
     h += gogyoSectionHtml(r, 'g1');
     h += '</div>';
 
@@ -2158,16 +2216,19 @@
         h += currentGogyoHtml(r);
         if (c.daiun) {
           h += '<div class="unki-block"><h3>' + unkiHeading('daiun', c.daiun, r) + qTip('daiun', '大運') + '</h3><p class="note">' + (c.daiun.from ? '数え' + c.daiun.from + '〜' + c.daiun.to + '歳' : '') + (c.daiun.name ? '・' + kanshiYomi(c.daiun.name) : '') + (c.daiun.stemStar ? '・' + tyCell(c.daiun.stemStar) : '') + '</p>' + periodDetailBody(r, c.daiun);
+          h += periodNotesHtml(r, '大運', c.daiun, 'この10年');
           h += luckRelHtml(r, '大運', c.daiun, 'この10年（大運' + (c.daiun.name ? ' ' + c.daiun.name : '') + '）');
           h += '</div>';
         }
         if (c.ryunen) {
           h += '<div class="unki-block"><h3>' + unkiHeading('year', c.ryunen, r) + qTip('ryunen', '流年') + '</h3>' + periodDetailBody(r, c.ryunen);
+          h += periodNotesHtml(r, '流年', c.ryunen, '今年');
           h += luckRelHtml(r, '流年', c.ryunen, '今年（' + ryunenYear(r) + (c.ryunen.name ? ' ' + c.ryunen.name : '') + '）');
           h += '</div>';
         }
         if (c.ryugetsu) {
           h += '<div class="unki-block"><h3>' + unkiHeading('month', c.ryugetsu, r) + qTip('ryugetsu', '月運') + '</h3>' + periodDetailBody(r, c.ryugetsu);
+          h += periodNotesHtml(r, '流月', c.ryugetsu, '今月');
           h += luckRelHtml(r, '流月', c.ryugetsu, '今月');
           h += '</div>';
         }
