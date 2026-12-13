@@ -1500,6 +1500,17 @@
     return '<article class="rel-card"><p>' + esc(body) + '</p>' +
       (live ? '<p class="ikashi"><b>過ごし方：</b>' + esc(live) + '</p>' : '') + '</article>';
   }
+  function periodNotesHtml(r, label, star, period) {
+    var h = '';
+    if (star.stemStar === '偏官') {
+      h += '<p class="note">' + esc(T.periodNotes.shichisatsu.replace('{時期}', period)) + '</p>';
+    }
+    if (periodRelMap(r, label, star).gai.length) {
+      h += '<p class="note">' + esc(T.periodNotes.rokugai.replace('{時期}', period)) + '</p>';
+    }
+    return h;
+  }
+
   function luckRelHtml(r, label, star, periodTitle) {
     function buildNames(k, items, r, label, star, periodTitle) {
       var short = periodTitle.match(/^(今年|今月|この10年)/);
@@ -2205,16 +2216,19 @@
         h += currentGogyoHtml(r);
         if (c.daiun) {
           h += '<div class="unki-block"><h3>' + unkiHeading('daiun', c.daiun, r) + qTip('daiun', '大運') + '</h3><p class="note">' + (c.daiun.from ? '数え' + c.daiun.from + '〜' + c.daiun.to + '歳' : '') + (c.daiun.name ? '・' + kanshiYomi(c.daiun.name) : '') + (c.daiun.stemStar ? '・' + tyCell(c.daiun.stemStar) : '') + '</p>' + periodDetailBody(r, c.daiun);
+          h += periodNotesHtml(r, '大運', c.daiun, 'この10年');
           h += luckRelHtml(r, '大運', c.daiun, 'この10年（大運' + (c.daiun.name ? ' ' + c.daiun.name : '') + '）');
           h += '</div>';
         }
         if (c.ryunen) {
           h += '<div class="unki-block"><h3>' + unkiHeading('year', c.ryunen, r) + qTip('ryunen', '流年') + '</h3>' + periodDetailBody(r, c.ryunen);
+          h += periodNotesHtml(r, '流年', c.ryunen, '今年');
           h += luckRelHtml(r, '流年', c.ryunen, '今年（' + ryunenYear(r) + (c.ryunen.name ? ' ' + c.ryunen.name : '') + '）');
           h += '</div>';
         }
         if (c.ryugetsu) {
           h += '<div class="unki-block"><h3>' + unkiHeading('month', c.ryugetsu, r) + qTip('ryugetsu', '月運') + '</h3>' + periodDetailBody(r, c.ryugetsu);
+          h += periodNotesHtml(r, '流月', c.ryugetsu, '今月');
           h += luckRelHtml(r, '流月', c.ryugetsu, '今月');
           h += '</div>';
         }
