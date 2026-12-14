@@ -737,135 +737,6 @@
 
   var GEL = ['木', '火', '土', '金', '水'];
   var GCOL = { 木: '#9fdcc0', 火: '#f7a3bf', 土: '#f5cf94', 金: '#eedc8c', 水: '#a8cdf2' };
-  function gogyoOrder(dayElem) {
-    var i = GEL.indexOf(dayElem);
-    if (i < 0) i = 0;
-    return GEL.slice(i).concat(GEL.slice(0, i));
-  }
-  function gogyoGeom(gogyo, dayElem) {
-    var cx = 180, cy = 165, R = 100, rad = Math.PI / 180;
-    var order = gogyoOrder(dayElem);
-    var nodes = order.map(function (e, i) {
-      var a = (-90 + 72 * i) * rad, n = gogyo[e] || 0, rr = 14 + 5 * Math.min(n, 5);
-      return { e: e, n: n, a: a, x: cx + R * Math.cos(a), y: cy + R * Math.sin(a), r: rr, day: e === dayElem };
-    });
-    var pt = function (a) { return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; };
-    var arcs = nodes.map(function (p, i) {
-      var q = nodes[(i + 1) % 5], a1 = p.a + (p.r + 5) / R, a2 = p.a + 72 * rad - (q.r + 7) / R, s1 = pt(a1), s2 = pt(a2);
-      return 'M' + s1[0].toFixed(1) + ' ' + s1[1].toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + s2[0].toFixed(1) + ' ' + s2[1].toFixed(1);
-    });
-    var lines = nodes.map(function (p, i) {
-      var q = nodes[(i + 2) % 5], dx = q.x - p.x, dy = q.y - p.y, L = Math.sqrt(dx * dx + dy * dy), ux = dx / L, uy = dy / L;
-      return [p.x + ux * (p.r + 4), p.y + uy * (p.r + 4), q.x - ux * (q.r + 7), q.y - uy * (q.r + 7)].map(function (v) { return +v.toFixed(1); });
-    });
-    var labels = nodes.map(function (p) {
-      var d = R + p.r + 18, c = Math.cos(p.a), sn = Math.sin(p.a);
-      return { x: +(cx + d * c).toFixed(1), y: +(cy + d * sn + (sn > 0.5 ? 12 : sn < -0.5 ? -2 : 5)).toFixed(1), anchor: Math.abs(c) < 0.3 ? 'middle' : c > 0 ? 'start' : 'end' };
-    });
-    return { nodes: nodes, arcs: arcs, lines: lines, labels: labels };
-  }
-  var MARK_R = 9;
-  var MARK_COL = { plus: '#f24e94', yen: '#7a45e8', tri: '#0ea886', triF: '#f05648', cross: '#c43ad4', natal: '#5a3d4e' };
-  function angNorm(d) { d = d % 360; if (d > 180) d -= 360; if (d <= -180) d += 360; return d; }
-  function angAbs(a, b) { return Math.abs(angNorm(a - b)); }
-  function markPos(p, deg, hr) {
-    var h = hr == null ? p.r + 22 : hr;
-    var a = deg * Math.PI / 180;
-    return [+(p.x + h * Math.cos(a)).toFixed(1), +(p.y + h * Math.sin(a)).toFixed(1)];
-  }
-  function placeMarks(p, specs) {
-    var outDeg = p.a * 180 / Math.PI, hr = p.r + 22;
-    var slot = Math.max(26, (2 * MARK_R + 6) / hr * 180 / Math.PI);
-    var items = [];
-    specs.forEach(function (sp, si) {
-      if (!sp.n) return;
-      var base = outDeg + (si - (specs.length - 1) / 2) * slot;
-      var inner = Math.max(18, (2 * MARK_R + 6) / hr * 180 / Math.PI);
-      for (var j = 0; j < sp.n; j++) items.push({ deg: base + (sp.n > 1 ? (j - (sp.n - 1) / 2) * inner : 0), kind: sp.kind, color: sp.color });
-    });
-    return items;
-  }
-  function inwardXY(p, dist) {
-    var a = p.a + Math.PI;
-    return [+(p.x + dist * Math.cos(a)).toFixed(1), +(p.y + dist * Math.sin(a)).toFixed(1)];
-  }
-  function markSvg(x, y, kind, color) {
-    var s = '<g transform="translate(' + x + ',' + y + ')">';
-    s += '<circle r="' + MARK_R + '" fill="#fffef9" stroke="' + color + '" stroke-width="1.5"/>';
-    var cap = ' stroke-linecap="round" stroke-linejoin="round"';
-    if (kind === 'plus') s += '<path d="M-5 0 H5 M0 -5 V5" fill="none" stroke="' + color + '" stroke-width="2.4"' + cap + '/>';
-    else if (kind === 'yen') {
-      s += '<circle r="4.7" fill="none" stroke="' + color + '" stroke-width="2.2"/>';
-      s += '<path d="M-4.1 0 H4.1 M0 -4.1 V4.1" fill="none" stroke="' + color + '" stroke-width="2.2"' + cap + '/>';
-    } else if (kind === 'cross') s += '<path d="M-4.4 -4.4 L4.4 4.4 M4.4 -4.4 L-4.4 4.4" fill="none" stroke="' + color + '" stroke-width="2.6"' + cap + '/>';
-    else if (kind === 'tri') s += '<path d="M0 -5.3 L5.4 4.3 L-5.4 4.3 Z" fill="none" stroke="' + color + '" stroke-width="2.3"' + cap + '/>';
-    else if (kind === 'triF') s += '<path d="M0 -5.3 L5.4 4.3 L-5.4 4.3 Z" fill="' + color + '" stroke="' + color + '" stroke-width="1.2"' + cap + '/>';
-    else if (kind === 'dot') s += '<circle r="4.4" fill="' + color + '"/>';
-    return s + '</g>';
-  }
-  function dayTag(p, text) {
-    var c = [p.x, p.y - p.r - 16];
-    var fs = 9, w = String(text).length * fs + 14, h = 15;
-    var x = Math.max(2, Math.min(358 - w, c[0] - w / 2)), y = Math.max(2, Math.min(348 - h, c[1] - h / 2));
-    return '<g>' +
-      '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w + '" height="' + h + '" rx="' + (h / 2) + '" fill="#ffe3ee" stroke="#f24e94" stroke-width="1.2"/>' +
-      '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (y + h / 2 + 3.3).toFixed(1) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#c45a86">' + esc(text) + '</text>' +
-      '</g>';
-  }
-  function gogyoSvg(r, sid, who) {
-    sid = sid || 'g';
-    who = who || 'あなた';
-    var dayElem = r.groups['比劫'].elem, G = gogyoGeom(r.gogyo, dayElem), grp = {};
-    var marks = S.gogyoMarks(r);
-    Object.keys(r.groups).forEach(function (g) { grp[r.groups[g].elem] = g; });
-    var s = '<svg class="gogyo" viewBox="0 0 360 350" role="img" aria-label="五行図">' +
-      '<defs><marker id="' + sid + 'S" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ee8fb3"/></marker>' +
-      '<marker id="' + sid + 'K" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b9a3e3"/></marker></defs>';
-    G.lines.forEach(function (l) { s += '<line x1="' + l[0] + '" y1="' + l[1] + '" x2="' + l[2] + '" y2="' + l[3] + '" stroke="#c9b6ee" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#' + sid + 'K)"/>'; });
-    G.arcs.forEach(function (d) { s += '<path d="' + d + '" fill="none" stroke="#f2a7c3" stroke-width="2.6" marker-end="url(#' + sid + 'S)"/>'; });
-    G.nodes.forEach(function (p, i) {
-      var mk = marks[p.e];
-      s += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r + '" fill="' + (p.n ? GCOL[p.e] : '#fff') + '" stroke="' + GCOL[p.e] + '" stroke-width="2"' + (p.n ? '' : ' stroke-dasharray="3 3"') + '/>';
-      var groupSize = Math.max(9, Math.floor(p.r * 0.6));
-      var elemSize = Math.max(6, Math.round(p.r * 0.35));
-      var x = p.x.toFixed(1);
-      var groupY = p.y - p.r * (p.n ? 0.12 : 0.04);
-      var elemY = p.y + p.r * (p.n ? 0.37 : 0.5);
-      s += '<text x="' + x + '" y="' + groupY.toFixed(1) + '" text-anchor="middle" font-size="' + groupSize + '" font-weight="bold" fill="#4a3b47">' + esc(grp[p.e]) + '</text>';
-      s += '<text x="' + x + '" y="' + elemY.toFixed(1) + '" text-anchor="middle" font-size="' + elemSize + '" fill="#4a3b47">（' + p.e + '）</text>';
-      if (p.n) {
-        var gap = Math.min(7, (p.r * 1.4) / Math.max(p.n, 1));
-        var x0 = p.x - (gap * (p.n - 1)) / 2, dy = p.y + p.r * 0.6;
-        for (var k = 0; k < p.n; k++) s += '<circle cx="' + (x0 + gap * k).toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="2.3" fill="#4a3b47"/>';
-      }
-      var placed = mk ? placeMarks(p, [
-        { deg: -90, kind: 'cross', color: MARK_COL.cross, n: mk.getsurei ? 1 : 0 },
-        { deg: -40, kind: 'plus', color: MARK_COL.plus, n: mk.daiun },
-        { deg: -140, kind: 'yen', color: MARK_COL.yen, n: mk.ryunen },
-        { deg: 150, kind: 'tri', color: MARK_COL.tri, n: mk.gou },
-        { deg: 30, kind: 'triF', color: MARK_COL.triF, n: mk.sankyoku }
-      ]) : [];
-      placed.forEach(function (it) {
-        var xy = markPos(p, it.deg);
-        s += markSvg(xy[0], xy[1], it.kind, it.color);
-      });
-      if (p.day) s += dayTag(p, who);
-    });
-    return s + '</svg>';
-  }
-  function legendIcon(kind, color) {
-    return '<svg width="18" height="18" viewBox="-10.5 -10.5 21 21" aria-hidden="true">' + markSvg(0, 0, kind, color) + '</svg>';
-  }
-  function legendHtml() {
-    return '<div class="legend">' +
-      '<span class="pill">' + legendIcon('dot', MARK_COL.natal) + '命式</span>' +
-      '<span class="pill">' + legendIcon('plus', MARK_COL.plus) + '10年の運（大運）</span>' +
-      '<span class="pill">' + legendIcon('yen', MARK_COL.yen) + '今年（流年）</span>' +
-      '<span class="pill">' + legendIcon('tri', MARK_COL.tri) + '合</span>' +
-      '<span class="pill">' + legendIcon('triF', MARK_COL.triF) + '三合局</span>' +
-      '<span class="pill">' + legendIcon('cross', MARK_COL.cross) + '月令</span>' +
-      '</div>';
-  }
 
   var REL_NAMES = { kangou: '干合', shigou: '支合', hankai: '半会', sankyoku: '三合局', chuu: '冲', tensen: '天戦地冲', kei: '刑', gai: '害', ha: '破' };
   // 組み合わせカード完成版（2026-12-01）の差し込み言葉
@@ -1044,10 +915,9 @@
     juniun: { t: '十二運', b: 'その柱のエネルギーが、めばえ・盛り・ひとやすみなど、どの段階にいるかを十二の目安で見たものです。調子の波を知る手がかりです。' },
     zokan: { t: '蔵干', b: '地支の中に隠れている天干です。表に出にくい、内側の気配を見るときに使います。' },
     nayin: { t: '納音', b: 'この柱の雰囲気を、ひとつの質感や音色で表した呼び名です。日々のあなたらしさに、そっと色を添えます。' },
-    nikkan: { t: '日干', b: '日柱の天干で、あなたのまんなかの気質です。五行図では「あなた」（相性では「お相手」）のラベルがつきます。' },
+    nikkan: { t: '日干', b: '日柱の天干で、あなたのまんなかの気質です。五行図では、いちばん上の比劫のバッジが、あなたの日干の五行です。' },
     gogyo: { t: '五行', b: '木・火・土・金・水の五つの気です。どれが多い・少ないが欠点なのではなく、今ある力の活かし方と、とり入れると伸びるヒントです。' },
-    marks: { t: '五行図の記号', b: '●は命式の数。＋は十年の運（大運）、⊕は今年（流年）、△は合、▲は三合局、×は生まれ月の季節。記号は、各まるの外側にいつも同じ並びでつきます。' },
-    anata: { t: '「あなた」のラベル', b: '日干の五行、つまりあなたのまんなかの気があるまるです。相性では、左側が「あなた」、右側が「お相手」です。' },
+    marks: { t: '五行図の見方', b: '内側から、命式の干支、命式の合、大運・流年、時期の合の順に、色を重ねています。濃い紫の線は、生まれ持った分の合計です。外側のピンクは、いまの時期に加わった分です。下のバーは、同じ4つの内訳を点数で表しています。' },
     daiun: { t: '大運', b: 'およそ十年ごとのテーマです。今の時期に、どんな力を活かしやすいかを見る目安になります。' },
     ryunen: { t: '流年', b: '今年一年の流れです。今年の過ごし方を整えるときの、やさしいヒントになります。' },
     ryugetsu: { t: '月運', b: '今月の小さな流れです。日々の調子を整えるときの参考になります。' },
@@ -1073,8 +943,6 @@
     daiun: { t: '大運', b: 'およそ十年ごとのテーマで、いまの命式に重なる「時期の気」です。柱と合していると、その分野と時期の気が結び合います。今の時期に、どんな力を活かしやすいかを見る目安です。' },
     ryunen: { t: '流年', b: '今年一年の流れで、命式に重なる今年の気です。柱と合していると、その分野と今年のリズムが結び合います。今年の過ごし方を整えるときのヒントになります。' },
     ryugetsu: { t: '月運', b: '今月の小さな流れで、命式に重なる今月の気です。日々の調子を整えるときの参考になります。' },
-    marks: { t: '五行図の見方', b: '内側から、命式の干支、命式の合、大運・流年、時期の合の順に、色を重ねています。濃い紫の線は、生まれ持った分の合計です。外側のピンクは、いまの時期に加わった分です。下のバーは、同じ4つの内訳を点数で表しています。' },
-    nikkan: { t: '日干', b: '日柱の天干で、あなたのまんなかの気質です。五行図では、いちばん上の比劫のバッジが、あなたの日干の五行です。' },
     anata: { t: '「あなた」のラベル', b: 'レーダーの「あなた」に当たるのは、いちばん上の比劫のバッジです。あなたの日干の五行、つまりまんなかの気が置かれています。' }
   };
   function tipOf(id) {
@@ -2487,9 +2355,10 @@
       '<p class="note">漢字をタップすると、用語ずかんでやさしい説明を見られます。</p></section>';
     h += '</div>';
 
-    h += '<section class="card" id="guide-a-gogyo"><h2>' + ty('五行') + 'のバランス比較' + qTip('gogyo', '五行') + qTip('anata', 'あなた') + '</h2>';
-    h += '<div class="gogyo-comparison"><div class="two">' + gogyoSvg(rA, 'ga', 'あなた') + gogyoSvg(rB, 'gb', 'お相手') + '</div>';
-    h += legendHtml();
+    h += '<section class="card" id="guide-a-gogyo"><h2>' + ty('五行') + 'のバランス比較' + qTip('gogyo', '五行') + qTip('marks', '図の見方') + '</h2>';
+    h += '<div class="gogyo-comparison"><div class="two text">' +
+      '<div><h3>' + esc(nameA) + '</h3>' + gogyoRadarHtml(rA, 'ga') + '</div>' +
+      '<div><h3>' + esc(nameB) + '</h3>' + gogyoRadarHtml(rB, 'gb') + '</div></div>';
     h += gogyoCompare(c.gogyoA, c.gogyoB, nameA, nameB) + '</div>';
     var a = { chart: rA, name: nameA, stars: T.starsByGroup(rA, S) };
     var b = { chart: rB, name: nameB, stars: T.starsByGroup(rB, S) };
