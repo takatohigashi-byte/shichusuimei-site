@@ -2481,6 +2481,11 @@
       saveLastInput(input);
       if ($('savedNote')) $('savedNote').hidden = false;
       render(result);
+      // フォームからの鑑定だけを数え、撮影用の自動実行や再描画は除く。
+      if (e && typeof gtag === 'function') {
+        gtag('event', 'kantei_submit');
+        if ($('out').querySelector('#today-card')) gtag('event', 'today_card_view');
+      }
       if ($('out')) try { $('out').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e2) {}
     } catch (err) { showInputError(false, 'エラー: ' + err.message); }
   }
@@ -2494,6 +2499,7 @@
       var na = ($('aName').value || '').trim() || 'あなた';
       var nb = ($('bName').value || '').trim() || 'お相手';
       renderCompat(rA, rB, na, nb, $('aRelation').value);
+      if (e && typeof gtag === 'function') gtag('event', 'aisho_submit');
       if ($('outA')) try { $('outA').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e2) {}
     } catch (err) { showInputError(true, 'エラー: ' + err.message); }
   }
@@ -2587,6 +2593,9 @@
     document.body.classList.add('zukan-open');
     var id = decodeURIComponent(String(hash || '#zukan-root').replace(/^#/, '')) || 'zukan-root';
     var target = (id && id !== 'zukan-root' && id !== 'zukan') ? document.getElementById(id) : null;
+    if (target && root.contains(target) && /^(t-|d-)/.test(id) && typeof gtag === 'function') {
+      gtag('event', 'zukan_open');
+    }
     var go = function () {
       if (!root.classList.contains('is-open')) return;
       if (target && root.contains(target)) scrollZukanTo(root, target);
