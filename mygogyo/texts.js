@@ -883,6 +883,79 @@ SHICHU_TEXTS.cycleStages = {
   }
 };
 
+SHICHU_TEXTS.cycleRelationship = {
+  比劫: {
+    恋人: {
+      support: '気を許せる時間に、ふたりでやってみたいことを、一つずつ話してみましょう。どちらの希望も、同じ重さで聞くと、ふたりの『やってみたい』が見えてきます。',
+      aid: 'やってみたいことを一つずつ話す'
+    },
+    友人: {
+      support: '気心の知れた友人に、最近やってみたいことを一つ話してみましょう。相手の話も聞くと、ふたりで試したいことが見つかりやすくなります。',
+      aid: 'やってみたいことを一つ話してみる'
+    },
+    家族: {
+      support: '家族に、最近やってみたいことを一つ話してみましょう。それぞれの希望を聞き合うと、家の中でも試せることが見つかります。',
+      aid: 'やってみたいことを一つ出し合う'
+    }
+  },
+  食傷: {
+    恋人: {
+      support: 'ふたりで出かけたい場所やしてみたいことを、思いつくだけ出してみましょう。「ほかにどんな過ごし方がある？」と聞き合うと、案が広がります。',
+      aid: 'ふたりで過ごし方の案を出し合う'
+    },
+    友人: {
+      support: '次に会うときにしたいことを、それぞれ一つずつ出してみましょう。「ほかにどんな案がある？」と聞き合うと、新しい発想が出てきます。',
+      aid: '次に会う日の案を出し合う'
+    },
+    家族: {
+      support: '家族で、今度の休みにしてみたいことを、それぞれ一つ出してみましょう。「ほかにどんな案がある？」と聞き合うと、案が広がります。',
+      aid: '休みの過ごし方の案を出し合う'
+    }
+  },
+  財星: {
+    恋人: {
+      support: 'ふたりの予定を決める前に、使える時間とお金の目安を、ふたりで一緒に確かめておきましょう。先に決めておくと、当日の迷いが減ります。',
+      aid: '時間とお金の目安をそろえる'
+    },
+    友人: {
+      support: '誰を誘うか、いくらくらいまでにするかを、先に話し合っておきましょう。目安が合うと、気軽に集まりやすくなります。',
+      aid: '誘う人と予算の目安を決める'
+    },
+    家族: {
+      support: '家のこと、家計のこと、誰に頼むかを、家族で一枚のメモにまとめておくと、分担を決めるときに役立ちます。',
+      aid: '家のことと家計を一枚にまとめる'
+    }
+  },
+  官星: {
+    恋人: {
+      support: 'まず次の週末の予定を、ふたりで1つ決めましょう。どちらが何を用意するか分けておくと、当日動き出しやすくなります。',
+      aid: '週末の予定と準備を分ける'
+    },
+    友人: {
+      support: 'まず次に会う日を1つ決めましょう。行く場所と、誰が連絡役をするかを決めておくと、動き出しやすくなります。',
+      aid: '会う日と連絡役を決める'
+    },
+    家族: {
+      support: 'まず今週の家のことを、1つだけ分けてみましょう。誰がいつ何をするか決めておくと、動き出しやすくなります。',
+      aid: '今週の家のことを1つ分ける'
+    }
+  },
+  印星: {
+    恋人: {
+      support: 'ふたりで過ごしたあと、楽しかったことを、お互いに一つずつ話してみましょう。それを手がかりに、次の過ごし方を選べます。',
+      aid: '楽しかったことを一つ話す'
+    },
+    友人: {
+      support: '会ったあとに、よかったことを一つ、相手に伝えてみましょう。次に会うときの手がかりになります。',
+      aid: 'よかったことを一つ伝える'
+    },
+    家族: {
+      support: '一日の終わりに、今日あった小さな出来事を、ひとつ話してみましょう。聞き合うことで、次の日の過ごし方が見えてきます。',
+      aid: '今日の出来事をひとつ話す'
+    }
+  }
+};
+
 SHICHU_TEXTS.cycleLevel = function (n) {
   return n >= 3 ? '存在感がある' : n === 2 ? 'ほどよくある' : n === 1 ? '控えめ' : 'なし';
 };
@@ -935,8 +1008,11 @@ SHICHU_TEXTS.starsByGroup = function (r, S) {
   return result;
 };
 
-SHICHU_TEXTS.compatCycleReading = function (a, b, strongestGrowth) {
+SHICHU_TEXTS.compatCycleReading = function (a, b, strongestGrowth, relation) {
   var stages = SHICHU_TEXTS.cycleStages;
+  function suggestions(group) {
+    return SHICHU_TEXTS.cycleRelationship[group][relation] || stages[group];
+  }
   var groups = Object.keys(a.chart.groups);
   var rows = groups.map(function (group) {
     var x = a.chart.groups[group], y = b.chart.groups[group];
@@ -964,7 +1040,7 @@ SHICHU_TEXTS.compatCycleReading = function (a, b, strongestGrowth) {
   if (!summary.length) summary.push('やりたいことを一つ選び、得意な人の手も借りながら小さく試してみましょう。');
   if (shared.length) {
     summary.push(shared.map(function (row) {
-      return row.group + 'では' + stages[row.group].aid;
+      return row.group + 'では' + suggestions(row.group).aid;
     }).join('、') + 'など、人の手や習慣を取り入れると循環を続けやすくなります。');
   } else if (!strongestGrowth || !highlights.length) {
     summary.push('それぞれの得意な段で手を貸し、終わったら学びを一行残すと、次の企画にも活かせます。');
@@ -981,15 +1057,16 @@ SHICHU_TEXTS.compatCycleReading = function (a, b, strongestGrowth) {
     summary: summary.join(''),
     rows: rows.map(function (row) {
       var stage = stages[row.group];
+      var support = suggestions(row.group).support;
       var label = row.group + (row.a.elem === row.b.elem ? '（' + row.a.elem + '）' : '');
       var detail;
       if (row.max === 0) {
-        detail = label + 'は' + a.name + 'にも' + b.name + 'にも見当たりません。まわりの人や習慣の力を借りて育てていける部分です。' + stage.support;
+        detail = label + 'は' + a.name + 'にも' + b.name + 'にも見当たりません。まわりの人や習慣の力を借りて育てていける部分です。' + support;
       } else if (row.max === 1 && row.owner) {
         var absent = row.owner === a ? b : a;
-        detail = label + 'は' + absent.name + 'にはなく、' + row.owner.name + 'が控えめにもっています。' + stage.support;
+        detail = label + 'は' + absent.name + 'にはなく、' + row.owner.name + 'が控えめにもっています。' + support;
       } else if (row.max <= 1) {
-        detail = label + 'は' + a.name + 'も' + b.name + 'も控えめです。' + stage.support;
+        detail = label + 'は' + a.name + 'も' + b.name + 'も控えめです。' + support;
       } else if (row.a.count >= 2 && row.b.count >= 2) {
         var amount = Math.min(row.a.count, row.b.count) >= 3 ? '存在感があります' : 'しっかりあります';
         detail = label + 'は' + a.name + 'にも' + b.name + 'にも' + amount + '。' +
@@ -1180,7 +1257,11 @@ SHICHU_TEXTS.lifeStages = {
   month: { title: '成年期', age: '働き盛り・人生の中心', body: '仕事や人と協力する場面でまず出やすいのは、{stem}です。そこに{branch}も加わります。' },
   day: { title: '人生を通じて', age: '自分自身・パートナー' },
   hour: { title: '晩年', age: '', body: '経験を重ねた先で、{stem}と{branch}が、これからも大切にしたいことを選ぶ助けになりそうです。' },
-  noHour: '生まれた時間がわからないため、晩年の読みは、ここではお出しできません。時間が分かれば、この欄にあなたの時の柱が入ります。'
+  noHour: '生まれた時間がはっきりしないため、晩年の読みは、いまはお出ししていません。晩年の読みは、生まれた時間から出る『時の柱』が手がかりになるからです。朝・昼・夕方・夜のどれかだけでも分かれば、おおよその読みをお出しできます。近いものを選んでみてください。',
+  hourBandHint: '分からない場合は、今のままの鑑定をお読みいただけます。あとから選び直すこともできます。',
+  hourBandReading: '{band}（{range}ごろ）生まれとして、晩年の読みを出しました。これは、時間帯から割り出したおおよその読みです。時の柱に{hourStar}の星が入るので、晩年は、その星の働きが表に出てきやすくなります。ここに書いた読みは、あくまで参考としてお読みください。正確な生まれた時間が分かったら、もう一度入れ直すと、より近い読みになります。',
+  hourBandNote: '（おおよその読み：{band}生まれとして出しています）',
+  hourBandUnknown: '分からないままでも、ここまでの読みは、お使いいただけます。もし、母子手帳や、ご家族の記憶から、朝・昼・夕方・夜のどれかが分かったら、いつでも選び直してみてください。'
 };
 // 本人の柱に合わせて、天干の持ち味と地支の傾向を短く伝える。
 SHICHU_TEXTS.pillarTraits = {
@@ -1627,3 +1708,9 @@ SHICHU_TEXTS.compatReading = function (c, rA, rB, nameA, nameB) {
 };
 
 if (typeof module !== 'undefined') module.exports = SHICHU_TEXTS;
+
+SHICHU_TEXTS.milestones = {
+  halfMeeting: '次に{branch}の星が巡るのは、{year}年ごろです。{branch}の月は、毎年{month}月ごろにやってきます。{branch}は、あなたの命式でそろっていないもうひとつの支です。その星が巡ると、半分そろっていた形が完成に近づき、{nature}がまとまって表に出やすくなります。そのころ、{field}にかかわる声がかかったら、まずは話を聞いてみると、流れが動き出すきっかけになります。',
+  halfMeetingMonth: '{branch}の星は、毎年{month}月ごろに巡ります。半分そろっている形が整いやすい季節なので、{field}で気になっていたことを、このころに見直してみましょう。',
+  nextDaiun: 'この10年の星は、{year}年ごろを境に、{nextStem}へゆっくり切り替わっていきます。切り替わりは、ある日を境に起こるものではなく、数年かけて移っていくので、{year}年の少し前から、新しい星の働きに合わせて、身のまわりの整理を始めてみましょう。'
+};
