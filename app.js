@@ -1171,7 +1171,7 @@
     if (btn) { btn.classList.toggle('on', guideOn); btn.setAttribute('aria-pressed', guideOn ? 'true' : 'false'); }
     closeTip();
     if (lastK) render(lastK);
-    if (lastA) renderCompat(lastA.rA, lastA.rB, lastA.na, lastA.nb);
+    if (lastA) renderCompat(lastA.rA, lastA.rB, lastA.na, lastA.nb, lastA.relation);
     updateTour();
   }
 
@@ -1293,14 +1293,37 @@
       'です。' + esc(stage[2]) + '</p>';
   }
 
+  // 各時間帯の中央付近にある十二支の時刻を使う。
+  var HOUR_BANDS = [
+    { label: '朝', range: '5〜11時', hour: 8 },
+    { label: '昼', range: '11〜15時', hour: 12 },
+    { label: '夕方', range: '15〜19時', hour: 16 },
+    { label: '夜', range: '19時〜翌5時', hour: 22 }
+  ];
+  function hourBandChoices(selected) {
+    var labels = HOUR_BANDS.map(function (band) { return band.label; }).concat('分からない');
+    return '<div class="hour-band-options">' + labels.map(function (label, index) {
+      return '<button type="button" data-hour-band="' + index + '" aria-pressed="' +
+        (selected === index) + '">' + esc(label) + '</button>';
+    }).join('') + '</div><p class="note">' + esc(T.lifeStages.hourBandHint) + '</p>';
+  }
+
   function pillarStageCard(r, key) {
     var stg = (T.lifeStages || {})[key] || {};
     var p = r.pillars[key];
     var h = '<article class="stage-card" id="stage-' + key + '">';
     h += '<h3>' + esc(stg.title || '') + '<span class="age">' + esc(stg.age || '') + '</span></h3>';
     if (!p) {
-      h += '<p>' + esc(T.lifeStages.noHour || '') + '</p></article>';
-      return h;
+      var band = HOUR_BANDS[r.hourBand];
+      if (!band) {
+        var notice = r.hourBand === HOUR_BANDS.length ? T.lifeStages.hourBandUnknown : T.lifeStages.noHour;
+        return h + '<p>' + esc(notice) + '</p>' + hourBandChoices(r.hourBand) + '</article>';
+      }
+      var values = { band: band.label, range: band.range, hourStar: r.approximateHour.stemStar };
+      return h + '<p class="note">' + esc(fillReading(T.lifeStages.hourBandNote, values)) + '</p>' +
+        '<p class="stage-signs">' + ty('時柱') + ' ' + kanshiYomi(r.approximateHour.name) + '</p>' +
+        '<p>' + esc(fillReading(T.lifeStages.hourBandReading, values)) + '</p>' +
+        hourBandChoices(r.hourBand) + '</article>';
     }
     var elements = kanshiYomi(p.name) + '（' + esc(p.stemElem + 'と' + p.branchElem) + '）。';
     var SEE = { year: ['若いころ', '年柱'], month: ['成年期', '月柱'], day: ['人生を通じて、あなた自身は', '日柱'], hour: ['晩年', '時柱'] }[key];
@@ -1434,7 +1457,7 @@
       var elemGroup = Object.keys(r.groups).find(function (group) { return r.groups[group].elem === elem; });
       var starForce = elem + 'の気は、あなたにとって' + elemGroup + 'の星の力です。その星が強まる時期です。';
       var headF = elemGroup ? period + 'は、' + elem + 'の気が表す' + elemGroup + 'の星が強まる' : '';
-      var bodyF = '';
+      var bodyF = '', monthGuide = '';
       if (!elem || !KA_NATURE[elem]) {
         bodyF = periodTitle + 'が、' + (pillars.map(function (l) { return l + '柱'; }).join('・') || '命式') + 'と結びつき（' + REL_NAMES[kind] + '）、新しい流れが生まれやすい時期です。';
       } else if (kind === 'kangou' || kind === 'shigou') {
@@ -1447,13 +1470,18 @@
         var presentH = String(names.gou || '').split('・');
         var ketsuH = trioH.filter(function (b) { return presentH.indexOf(b) < 0; })[0] || '';
         var ketsuHY = ketsuH ? ketsuH + '（' + yomiOf(ketsuH) + '）' : '';
+        if ((periodKind === 'year' || periodKind === 'month') && BRANCH_MONTHS[ketsuH]) {
+          monthGuide = '<p>' + esc(fillReading(T.milestones.halfMeetingMonth, {
+            branch: ketsuH, month: BRANCH_MONTHS[ketsuH], field: fields.filter(Boolean).join('・')
+          })) + '</p>';
+        }
         bodyF = period + 'めぐってくる' + names.pBranch + '（' + yomiOf(names.pBranch) + '）が、' + (fulls[0] || '') + 'の暮らしをあらわす地支と半会し、' + elem + '局をつくる3つの十二支のうち2つがそろう時期です。' + starForce + '足りないもうひとつ（' + ketsuHY + '）を引き寄せようとする動きが起こるので、新しい出会いや誘いから、その星の持ち味である' + KYOKU_NATURE[elem] + 'が引き出されやすくなります。' + (fields[0] || '') + 'にかかわる誘いや相談が来たら、まずは話を聞いてみてください。';
       } else if (kind === 'sankyoku') {
         bodyF = period + 'めぐってくる' + names.pBranch + '（' + yomiOf(names.pBranch) + '）によって、' + fulls.join('と') + 'の暮らしをあらわす地支が、' + names.san + 'の三合局になり、' + elem + '局が完成する時期です。' + starForce + '結びつきとしてはいちばん強く、その星の持ち味である' + KYOKU_NATURE[elem] + 'が大きくまとまって表に出てきます。' + fields.join('と') + 'で、これまで積み重ねてきたことがひとつの形になりやすいでしょう。いちばん大事にしたいことをひとつ決めて、そこに力を集めてください。';
       }
       return '<article class="rel-card">' + (headF ? '<h5>' + esc(headF) + '</h5>' : '') +
         '<p>' + esc(bodyF + balanceText) + '</p>' +
-        '<p class="ikashi"><b>過ごし方：</b><a href="#period-advice-' + periodKind + '">おすすめの過ごし方</a></p></article>';
+        '<p class="ikashi"><b>過ごし方：</b><a href="#period-advice-' + periodKind + '">おすすめの過ごし方</a></p></article>' + monthGuide;
     }
     var elemNatures = {
       木: '木の気は、伸びる力・やさしさの気です。木が空に向かって枝を伸ばすように、この気がめぐる時期は、新しいことに向かって少しずつ育っていく力が働きます。関心の向くことがいくつも出てくるので、その中から育てたい一本を選んで根を張らせると、枝ぶりのよい木に育っていきます。',
@@ -1640,6 +1668,15 @@
   function chapterHead(n, title) {
     return '<p class="ch-label">' + n + '. ' + esc(title) + '</p>';
   }
+  var BRANCH_MONTHS = { 子: 12, 丑: 1, 寅: 2, 卯: 3, 辰: 4, 巳: 5, 午: 6, 未: 7, 申: 8, 酉: 9, 戌: 10, 亥: 11 };
+  function nextBranchYear(r, branch) {
+    if (!r.current || !r.current.ryunen) return null;
+    // 鑑定日の流年を基準に、今日の暦年より後の最初の年を求める。
+    var firstYear = today.getFullYear() + 1;
+    var firstBranch = S.kanshi(mod60app(r.current.ryunen.idx + firstYear - ryunenYear(r)))[1];
+    var gap = S.BRANCHES.indexOf(branch) - S.BRANCHES.indexOf(firstBranch);
+    return firstYear + (gap + 12) % 12;
+  }
   function natalRelsHtml(r) {
     var h = '<section class="card" id="guide-rels"><h2>あなたの持ち味が重なるところ</h2><p>上の「人生の中心（月柱）」で見た月の柱と、日の柱を、今度は組み合わせて見ます。書かれていることを今の暮らしと照らし合わせ、しっくりくる部分だけを使ってください。</p>';
     var rel = r.relations || {}, n = 0;
@@ -1681,7 +1718,17 @@
         var present = String(x).split('（')[0].split('');
         var ketsu = trio.filter(function (b) { return present.indexOf(b) < 0; })[0] || '';
         var ketsuY = ketsu ? ketsu + '（' + yomiOf(ketsu) + '）' : '';
-        body = 'あなたの命式では、暮らしをあらわす地支が、' + A.full + 'と' + B.full + 'で半会しています。' + elem + '局をつくる3つの十二支のうち2つがそろい、足りないもうひとつ（' + ketsuY + '）を引き寄せようとしている形です。自分ひとりで完結させるより、まわりの人やめぐってくる時期から力を受け取ったときに、ぐっと伸びる人です。' + ketsu + 'の年や月がめぐってくると、' + KYOKU_NATURE[elem] + 'がまとまって表に出やすくなります。この2つにかかわる場面で人から声がかかったら、まずは話を聞いてみると、流れが動き出すきっかけになります。';
+        body = 'あなたの命式では、暮らしをあらわす地支が、' + A.full + 'と' + B.full + 'で半会しています。' + elem + '局をつくる3つの十二支のうち2つがそろい、足りないもうひとつ（' + ketsuY + '）を引き寄せようとしている形です。自分ひとりで完結させるより、まわりの人やめぐってくる時期から力を受け取ったときに、ぐっと伸びる人です。';
+        if (BRANCH_MONTHS[ketsu]) {
+          var year = nextBranchYear(r, ketsu);
+          body += fillReading(year ? T.milestones.halfMeeting : T.milestones.halfMeetingMonth, {
+            branch: ketsu,
+            nature: KYOKU_NATURE[elem],
+            year: year,
+            month: BRANCH_MONTHS[ketsu],
+            field: [A.field, B.field].filter(Boolean).join('・')
+          });
+        }
         if (nichigetsu) extra.push('日柱と月柱の地支が半会していると、パートナーと暮らしのペースや感覚がなじみやすい形です。家の中で、ひとりで落ち着ける場所を1か所決めておくと、安心して過ごしやすくなります。');
       } else if (k === 'sankyoku') {
         var trioS = ((S.SANGOU || []).filter(function (row) { return row[3] === elem; })[0] || []).slice(0, 3);
@@ -2261,6 +2308,13 @@
           h += '<div class="unki-block"><h3>' + unkiHeading('daiun', c.daiun, r) + qTip('daiun', '大運') + '</h3><p class="note">' + (c.daiun.from ? '数え' + c.daiun.from + '〜' + c.daiun.to + '歳' : '') + (c.daiun.name ? '・' + kanshiYomi(c.daiun.name) : '') + (c.daiun.stemStar ? '・' + tyCell(c.daiun.stemStar) : '') + '</p>' + periodDetailBody(r, c.daiun, 'daiun', reading);
           h += periodNotesHtml(r, '大運', c.daiun, 'この10年');
           h += luckRelHtml(r, '大運', c.daiun, 'この10年（大運' + (c.daiun.name ? ' ' + c.daiun.name : '') + '）', 'daiun');
+          var nextAge = c.daiun.to + 1;
+          var next = daiunTo100(r, nextAge, nextAge)[0];
+          if (next) {
+            h += '<p>' + esc(fillReading(T.milestones.nextDaiun, {
+              year: ryunenYear(r) + next.from - c.age, nextStem: next.stemStar
+            })) + '</p>';
+          }
           h += '</div>';
         }
         if (c.ryunen) {
@@ -2385,11 +2439,11 @@
     return pairs.sort(function (x, y) { return y.weight - x.weight; });
   }
 
-  function renderCompat(rA, rB, nameA, nameB) {
+  function renderCompat(rA, rB, nameA, nameB, relation) {
     nameA = nameA || 'あなた'; nameB = nameB || 'お相手';
     resetSeenSentences();
     resetSeenIkashi();
-    lastA = { rA: rA, rB: rB, na: nameA, nb: nameB };
+    lastA = { rA: rA, rB: rB, na: nameA, nb: nameB, relation: relation };
     var c = S.compat(rA, rB, 'A', 'B');
     var dr = c.dayRel;
     var dayDirection = elementRelation(dr.elemA, dr.elemB).direction;
@@ -2441,7 +2495,7 @@
     var b = { chart: rB, name: nameB, stars: T.starsByGroup(rB, S) };
     h += '<div id="aisho-cycle-reading"><h3>ふたりで回す相生の循環</h3>';
     var pairs = strongElementPairs(a, b);
-    var cycle = T.compatCycleReading(a, b, pairs.find(function (pair) { return pair.kind === '相生'; }));
+    var cycle = T.compatCycleReading(a, b, pairs.find(function (pair) { return pair.kind === '相生'; }), relation);
     h += '<div class="gogyo-reading" id="aisho-cycle-summary"><p>' + esc(cycle.summary) + '</p></div>';
     cycle.rows.forEach(function (reading) {
       h += '<p><strong>' + esc(reading.group) + '</strong><br><span class="note">' + esc(reading.counts) + '</span><br>' + esc(reading.detail) + '</p>';
@@ -2570,7 +2624,7 @@
       var rA = S.compute(readInput('a')), rB = S.compute(readInput('b'));
       var na = ($('aName').value || '').trim() || 'あなた';
       var nb = ($('bName').value || '').trim() || 'お相手';
-      renderCompat(rA, rB, na, nb);
+      renderCompat(rA, rB, na, nb, $('aRelation').value);
       if ($('outA')) try { $('outA').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e2) {}
     } catch (err) { showInputError(true, 'エラー: ' + err.message); }
   }
@@ -2590,6 +2644,17 @@
   $('tab-aisho').addEventListener('click', function () { showTab('aisho'); });
   $('f').addEventListener('submit', run);
   $('fa').addEventListener('submit', runAisho);
+  $('out').addEventListener('click', function (ev) {
+    var button = ev.target.closest && ev.target.closest('button[data-hour-band]');
+    if (!button || !lastK || lastK.pillars.hour) return;
+    var selected = Number(button.getAttribute('data-hour-band'));
+    var band = HOUR_BANDS[selected];
+    lastK.approximateHour = band ? S.compute(Object.assign({}, lastK.input, { hour: band.hour })).pillars.hour : null;
+    lastK.hourBand = selected;
+    render(lastK);
+    var selectedButton = $('out').querySelector('button[data-hour-band="' + selected + '"]');
+    if (selectedButton) selectedButton.focus();
+  });
   if ($('guideToggle')) $('guideToggle').addEventListener('click', function () { setGuide(!guideOn); });
   document.addEventListener('click', function (ev) {
     var calmBtn = ev.target.closest && ev.target.closest('.calm-chip[data-calm]');
