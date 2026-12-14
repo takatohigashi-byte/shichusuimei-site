@@ -138,25 +138,74 @@
   function parasHtml(s) {
     return splitSentences(s).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('');
   }
-  function periodDetailBody(r, item) {
-    var parts = periodAdviceParts(r, item.stemStar, item.juniun);
-    var sents = dedupSentences(tsuUn(item.stemStar));
-    var intro = sents.shift();
-    // 今月・今年のブロックでは「この時期」を「今月」「今年」に置き換える（東さん指摘 2026-12-06。大運は「この時期」のまま）
-    var c = r.current || {};
-    var spanWord = item === c.ryugetsu ? '今月' : item === c.ryunen ? '今年' : null;
-    var dw = spanWord ? function (s) { return String(s || '').replace(/この時期/g, spanWord); } : function (s) { return String(s || ''); };
-    var extraIllust = item === r.current.daiun
-      ? illustImg(item.name.charAt(1), 'jun-illust sub')
-      : illustImg(item.stemStar);
-    var h = junImg(item.juniun) + extraIllust +
-      '<h4>どんな時期？</h4><p>' + (spanWord ? spanWord : 'この時期') + 'の干支は' + kanshiYomi(item.name) +
-      '、星は' + ty(item.stemStar) + 'です。' + esc(dw(intro)) + '</p>' +
-      '<h4>あなたのバランスへの効き</h4><p>' + esc(dw(parts.balanceText)) + '</p>' +
-      '<h4>十二運の読み</h4>' + parasHtml(dw(T.juniunStageIntro[item.juniun])) + parasHtml(dw(junUn(item.juniun))) +
-      '<h4>おすすめの過ごし方</h4>' + parasHtml(dw(parts.advice)) +
-      '<h4>気をつけること</h4>' + parasHtml(dw(parts.care));
-    return h;
+  function periodDetailBody(r, item, kind, reading) {
+    var stem = item.stemStar;
+    var group = STAR_GROUP[stem];
+    var span = PERIOD_SPANS[kind];
+    var count = r.groups[group].count;
+    var level = groupLevel(count);
+    var energy = T.juniunEnergy[item.juniun];
+    var copy = T.periodReading;
+    var values = { stem: stem, group: group, n: count, span: span };
+    var intro = '';
+    var care = '';
+    if (level === 'few') {
+      var previous = reading.groups[group];
+      if (previous) {
+        values.prevSpan = previous.span;
+        values.prevStem = previous.stem;
+        values.short = T.todayShort.star[stem].short;
+        intro = fillReading(previous.stem === stem ? copy.same : copy.other, values) + copy.difference[kind];
+      } else {
+        intro = fillReading(copy.intro[group], values);
+      }
+      reading.groups[group] = { span: kind === 'daiun' ? '大運' : span, stem: stem };
+    } else {
+      var direction = T.adviceDirection[group][level].replace('{star}', group).replace('{n}', count);
+      var sentences = splitSentences(direction);
+      if (level === 'zero') intro = sentences[0];
+      if (level === 'many' && energy !== 'low') care = sentences[1];
+    }
+
+    Object.assign(values, copy.direction[group]);
+    var advice;
+    if (energy === 'low') {
+      advice = splitSentences(fillReading(copy.low, values)).map(function (sentence, index) {
+        if (index !== 2) return '<p>' + esc(sentence) + '</p>';
+        var previousAdvice = reading.lowActions[group];
+        if (previousAdvice) return '<p><a href="#' + previousAdvice + '">おすすめの過ごし方</a></p>';
+        var id = 'period-low-' + kind;
+        reading.lowActions[group] = id;
+        return '<p id="' + id + '">' + esc(sentence) + '</p>';
+      }).join('');
+    } else {
+      advice = parasHtml(fillReading(copy[energy], values) + copy.action[group][kind]);
+      if (energy === 'high') care += copy.highCare;
+    }
+
+    var spanWord = kind === 'daiun' ? 'この時期' : span;
+    function dw(value) { return value.replace(/この時期/g, spanWord); }
+    var extraIllust = kind === 'daiun' ? illustImg(item.name.charAt(1), 'jun-illust sub') : illustImg(stem);
+    var starIntro = level === 'few' || energy === 'low' ? '' : (dedupSentences(tsuUn(stem))[0] || '');
+    var balanceText = periodBalanceText(r, stem);
+    var stageIntro = T.juniunStageIntro[item.juniun];
+    if (energy === 'low') {
+      stageIntro = splitSentences(stageIntro)[0];
+      if (level === 'many') balanceText = splitSentences(balanceText).slice(0, 2).join('');
+    }
+    var careHtml = splitSentences(care).filter(function (sentence) {
+      if (reading.care.has(sentence)) return false;
+      reading.care.add(sentence);
+      return true;
+    }).map(function (sentence) { return '<p>' + esc(sentence) + '</p>'; }).join('');
+    return junImg(item.juniun) + extraIllust +
+      '<h4>どんな' + (kind === 'day' ? '日' : '時期') + '？</h4><p>' + spanWord + 'の干支は' +
+      kanshiYomi(item.name) + '、星は' + ty(stem) + 'です。' + esc(dw(starIntro)) + '</p>' +
+      '<h4>あなたのバランスへの効き</h4><p>' + esc(dw(balanceText)) + '</p>' +
+      '<h4>十二運の読み</h4>' + parasHtml(dw(stageIntro)) +
+      (energy === 'low' ? '' : parasHtml(dw(junUn(item.juniun)))) +
+      '<h4 id="period-advice-' + kind + '">おすすめの過ごし方</h4>' + parasHtml(dw(intro)) + advice +
+      (careHtml ? '<h4>気をつけること</h4>' + careHtml : '');
   }
   function todayShortCard(r) {
     var day = r.current && r.current.ryujitsu;
@@ -168,6 +217,8 @@
     var elem = S.STEM_ELEM[day.name.charAt(0)];
     var group = STAR_GROUP[starName];
     var count = r.groups[group].count;
+    var low = T.juniunEnergy[day.juniun] === 'low';
+    var few = groupLevel(count) === 'few';
     var lucky = short.lucky[elem];
     var effect;
     if (count === 0) {
@@ -187,27 +238,12 @@
       '<div class="today-hero-illust"><img class="today-star-img" src="img/star-' + (STAR_IMG[starName] || 'henzai') + '.webp" alt="' + esc(starName) + 'のイラスト"></div>' +
       '<div class="today-hero-name">' + esc(starName) + '<span class="today-hero-yomi">（' + esc(T.termYomi[starName]) + '）</span></div>' +
       '<p>今日は「' + esc(starName) + '」という、' +
-      esc(star.short + '星の日。' + effect) + '</p>' +
-      '<div class="today-jun-row"><img class="today-jun-img" src="img/junmotif-' + (JUN_ROMAJI[day.juniun] || 'zetsu') + '.webp" alt="' + esc(day.juniun) + 'のイラスト"><p>' + esc(stageFirst) + esc(un.tone + '、' + un.end) + '</p></div>' +
-      '<p>' + esc(star.action) + '</p>' +
+      esc(star.short + '星の日。' + (few ? '' : effect)) + '</p>' +
+      '<div class="today-jun-row"><img class="today-jun-img" src="img/junmotif-' + (JUN_ROMAJI[day.juniun] || 'zetsu') + '.webp" alt="' + esc(day.juniun) + 'のイラスト"><p>' + esc(stageFirst + (low || few ? '' : un.tone + '、' + un.end)) + '</p></div>' +
+      (low ? '<p>' + esc(T.periodReading.lowToday) + '</p>' : few ? '' : '<p>' + esc(star.action) + '</p>') +
       '<div class="today-lucky"><span class="today-lucky-badge">ラッキーカラー：' + esc(lucky.color.join('・')) + '</span>' +
       '<span class="today-lucky-badge">ラッキーアイテム：' + esc(lucky.items[dayOfMonth % lucky.items.length]) + '</span></div>' +
       '<a class="today-detail-btn" href="#today-detail">詳しい今日の運勢はこちら</a></section>';
-  }
-  function dayDetailBody(r, day) {
-    var parts = periodAdviceParts(r, day.stemStar, day.juniun);
-    var sents = splitSentences(tsuUn(day.stemStar));
-    var intro = sents.shift();
-    // 今日のブロックでは「この時期」という言い方を「今日」に置き換える（東さん指摘 2026-12-06）
-    var dw = function (s) { return String(s || '').replace(/この時期/g, '今日'); };
-    var h = junImg(day.juniun) + illustImg(day.stemStar) +
-      '<h4>どんな日？</h4><p>今日の干支は' + kanshiYomi(day.name) +
-      '、星は' + ty(day.stemStar) + 'です。' + esc(dw(intro)) + '</p>' +
-      '<h4>あなたのバランスへの効き</h4><p>' + esc(dw(parts.balanceText)) + '</p>' +
-      '<h4>十二運の読み</h4>' + parasHtml(dw(T.juniunStageIntro[day.juniun])) + parasHtml(dw(junUn(day.juniun))) +
-      '<h4>おすすめの過ごし方</h4>' + parasHtml(dw(parts.advice)) +
-      '<h4>気をつけること</h4>' + parasHtml(dw(parts.care));
-    return h;
   }
   var BRANCH_BODY_STEM = { 子: '壬', 丑: '己', 寅: '甲', 卯: '乙', 辰: '戊', 巳: '丁', 午: '丙', 未: '己', 申: '庚', 酉: '辛', 戌: '戊', 亥: '癸' };
   function mod60app(x) { var m = ((x % 60) + 60) % 60; return m === 0 ? 60 : m; }
@@ -478,8 +514,7 @@
       var phase = fortunePhaseAt(offset);
       var ryunenText = (T.ryunenJuniun && T.ryunenJuniun[star.juniun]) || '';
       // 年ごとのカードも「十神（バランスへの効き）→十二運」の順で書く（東さん指摘 2026-12-06：十二運だけになっていた）
-      var yParts = periodAdviceParts(r, star.stemStar, star.juniun);
-      var yBalance = (yParts.balanceText || '').replace(/この時期/g, 'この1年');
+      var yBalance = periodBalanceText(r, star.stemStar).replace(/この時期/g, 'この1年');
       // 十二運も名前と段階を文の中で明示する（東さん 2026-12-06：明示すると鑑定への信頼が増す）
       var yStage = (T.juniunStageIntro && T.juniunStageIntro[star.juniun]) || '';
       // 段落を分けて、詰まって見えないようにする（東さん指摘 2026-12-06）
@@ -612,22 +647,26 @@
   // 通変星→十神グループの対応（敗財は劫財と同じく比劫）。時期の鑑定の組み立て用。
   var STAR_GROUP = { 比肩: '比劫', 劫財: '比劫', 敗財: '比劫', 食神: '食傷', 傷官: '食傷', 偏財: '財星', 正財: '財星', 偏官: '官星', 正官: '官星', 偏印: '印星', 印綬: '印星' };
   function groupLevel(count) { return count === 0 ? 'zero' : count >= 3 ? 'many' : 'few'; }
-  // 時期の鑑定（大運・今年・今月・詳しい今日）の共通部品。バランスへの効き・過ごし方・気をつけることを組み立てる。
-  // 十二運のエネルギー段階は T.juniunEnergy（texts.js の1か所の表）から引く。
-  function periodAdviceParts(r, stemStar, juniun) {
-    var group = STAR_GROUP[stemStar];
+  var PERIOD_SPANS = { daiun: 'この10年のあいだ', year: '今年', month: '今月', day: '今日' };
+  function fillReading(template, values) {
+    return template.replace(/\{(\w+)\}/g, function (_, key) { return values[key]; });
+  }
+  function periodBalanceText(r, stem) {
+    var group = STAR_GROUP[stem];
     var count = r.groups[group].count;
-    var level = groupLevel(count);
-    var balanceText = (T.periodBalanceStar[group][level] || '')
-      .replace(/\{star\}/g, stemStar).replace(/\{n\}/g, String(count));
-    var energy = (T.juniunEnergy && T.juniunEnergy[juniun]) || 'mid';
-    var dirText = (T.adviceDirection[group][level] || '')
-      .replace(/\{star\}/g, group).replace(/\{n\}/g, String(count));
-    var energyText = T.adviceEnergy[energy] || { do: '', care: '' };
-    var dirSents = splitSentences(dirText);
-    var advice = (level === 'many' ? (dirSents[0] || dirText) : dirText) + energyText.do;
-    var care = level === 'many' ? ((dirSents[1] || '') + energyText.care) : energyText.care;
-    return { group: group, count: count, level: level, balanceText: balanceText, advice: advice, care: care };
+    return T.periodBalanceStar[group][groupLevel(count)].replace('{star}', stem).replace('{n}', count);
+  }
+  function personalEssence(r) {
+    var copy = T.personalEssence;
+    var groups = Object.keys(copy.groups);
+    var max = groups.reduce(function (best, group) {
+      return r.groups[group].count > r.groups[best].count ? group : best;
+    });
+    var group = r.groups[max].count >= 3 ? max : groups.find(function (name) { return r.groups[name].count === 0; });
+    if (!group) return copy.even;
+    var n = r.groups[group].count;
+    var level = n === 0 ? 'zero' : 'many';
+    return fillReading(copy[level], { group: group, n: n, meaning: copy.groups[group].meaning, habit: copy.groups[group][level] });
   }
   var KE_PAIRS = [['木', '土'], ['土', '水'], ['水', '火'], ['火', '金'], ['金', '木']];
   function isShengAdj(a, b) { return SHENG_NEXT[a] === b || SHENG_NEXT[b] === a; }
@@ -1185,15 +1224,16 @@
   }
 
   function pillarAction(p, key, variant) {
-    var visible = T.pillarStars[p.stemStar];
-    var inner = T.pillarStars[p.zokanStar];
-    var step = T.pillarStages[p.juniun][1];
-    var check = '「' + inner[2] + '」';
-    if (variant === 'kakkyoku') return '仕事では、' + visible[0] + 'を活かして、' + visible[1] + 'ところから始めてみましょう。';
-    if (key === 'year') return '学校や家で興味を持ったことに取り組むなら、' + step + '、' + visible[1] + 'と、' + check + 'を確かめやすくなります。';
-    if (key === 'month') return '仕事で迷ったら、' + check + 'を目安に、' + step + '、' + visible[1] + 'ところから。';
-    if (key === 'hour') return '趣味や地域の活動では、' + check + 'を考えながら、' + step + '、' + visible[1] + '機会を作ってみてください。';
-    return '毎日の暮らしでは、' + step + '、' + inner[1] + 'ところから始めてみてください。';
+    var leads = {
+      year: '学校や家で興味を持ったことに取り組むなら',
+      month: '仕事で迷ったら',
+      day: '毎日の暮らしでは',
+      hour: '趣味や地域の活動では'
+    };
+    var lead = variant === 'kakkyoku' ? '仕事では' : leads[key];
+    var copy = T.pillarActions[key === 'day' ? p.zokanStar : p.stemStar];
+    var check = key === 'month' ? '『' + T.pillarStars[p.zokanStar][2] + '』を目安に、' : '';
+    return lead + '、' + copy.reason + 'ので、' + check + T.pillarStages[p.juniun][1] + '、' + copy[key] + '。';
   }
 
   function zokanLayersHtml(pillar, r) {
@@ -1279,7 +1319,8 @@
       h += '</p><p class="stage-signs">十二運の' + tyCell(p.juniun) + 'は、' +
         esc(T.pillarStages[p.juniun][0]) + 'です。</p>';
     }
-    h += ikashiHtml(pillarAction(p, key));
+    // 月柱の行動文は格局の節に表示済み。
+    if (key !== 'month') h += ikashiHtml(pillarAction(p, key));
     h += '</article>';
     return h;
   }
@@ -1383,13 +1424,13 @@
     var m = String(item).match(/→([木火土金水])/) || String(item).match(/（([木火土金水])局/);
     return m ? m[1] : '';
   }
-  function timingCard(kind, elem, pillars, periodTitle, names, r, stemStar, juniun) {
+  function timingCard(kind, elem, pillars, periodTitle, names, r, stemStar, periodKind) {
     // 組み合わせカード完成版（2026-12-01）：合の4種は完成版の見出し・本文・過ごし方で出す
     if (['kangou', 'shigou', 'hankai', 'sankyoku'].indexOf(kind) >= 0) {
       var period = names.short || periodTitle;
       var fulls = pillars.map(function (l) { return (COMBO_PILLAR[l] || {}).full || (l + '柱'); });
       var fields = pillars.map(function (l) { return (COMBO_PILLAR[l] || {}).field || ''; });
-      var parts = periodAdviceParts(r, stemStar, juniun);
+      var balanceText = periodBalanceText(r, stemStar);
       var elemGroup = Object.keys(r.groups).find(function (group) { return r.groups[group].elem === elem; });
       var starForce = elem + 'の気は、あなたにとって' + elemGroup + 'の星の力です。その星が強まる時期です。';
       var headF = elemGroup ? period + 'は、' + elem + 'の気が表す' + elemGroup + 'の星が強まる' : '';
@@ -1411,8 +1452,8 @@
         bodyF = period + 'めぐってくる' + names.pBranch + '（' + yomiOf(names.pBranch) + '）によって、' + fulls.join('と') + 'の暮らしをあらわす地支が、' + names.san + 'の三合局になり、' + elem + '局が完成する時期です。' + starForce + '結びつきとしてはいちばん強く、その星の持ち味である' + KYOKU_NATURE[elem] + 'が大きくまとまって表に出てきます。' + fields.join('と') + 'で、これまで積み重ねてきたことがひとつの形になりやすいでしょう。いちばん大事にしたいことをひとつ決めて、そこに力を集めてください。';
       }
       return '<article class="rel-card">' + (headF ? '<h5>' + esc(headF) + '</h5>' : '') +
-        '<p>' + esc(bodyF + parts.balanceText) + '</p>' +
-        '<p class="ikashi"><b>過ごし方：</b>' + esc(parts.advice) + '</p></article>';
+        '<p>' + esc(bodyF + balanceText) + '</p>' +
+        '<p class="ikashi"><b>過ごし方：</b><a href="#period-advice-' + periodKind + '">おすすめの過ごし方</a></p></article>';
     }
     var elemNatures = {
       木: '木の気は、伸びる力・やさしさの気です。木が空に向かって枝を伸ばすように、この気がめぐる時期は、新しいことに向かって少しずつ育っていく力が働きます。関心の向くことがいくつも出てくるので、その中から育てたい一本を選んで根を張らせると、枝ぶりのよい木に育っていきます。',
@@ -1511,7 +1552,7 @@
     return h;
   }
 
-  function luckRelHtml(r, label, star, periodTitle) {
+  function luckRelHtml(r, label, star, periodTitle, periodKind) {
     function buildNames(k, items, r, label, star, periodTitle) {
       var short = periodTitle.match(/^(今年|今月|この10年)/);
       var names = {
@@ -1590,7 +1631,7 @@
             return matchingBranches.indexOf(S.kanshi(item.idx)[1]) >= 0;
           }).map(function (item) { return item.label; });
         }
-        h += timingCard(k, elem, pillars, periodTitle, names, r, star.stemStar, star.juniun);
+        h += timingCard(k, elem, pillars, periodTitle, names, r, star.stemStar, periodKind);
       });
     });
     return h;
@@ -2169,6 +2210,7 @@
     h += illustImg(r.dayStem);
     h += '<p class="note">いつの時期も変わらない、あなたの芯がここにあります。</p>';
     h += nikkanHtml(T.nikkan[r.dayStem]);
+    h += '<p>' + esc(personalEssence(r)) + '</p>';
     if (nayinText) {
       h += '<h3 id="' + nayinId + '">あなたの納音</h3>';
       h += '<p class="note">' + esc(T.nayinIntro) + '</p>';
@@ -2214,30 +2256,28 @@
       if (r.current) {
         h += '<section class="card text" id="guide-unki"><h2>' + ty('大運') + qTip('daiun', '大運') + '・今年・今月</h2>';
         h += currentGogyoHtml(r);
+        var reading = { groups: {}, lowActions: {}, care: new Set() };
         if (c.daiun) {
-          h += '<div class="unki-block"><h3>' + unkiHeading('daiun', c.daiun, r) + qTip('daiun', '大運') + '</h3><p class="note">' + (c.daiun.from ? '数え' + c.daiun.from + '〜' + c.daiun.to + '歳' : '') + (c.daiun.name ? '・' + kanshiYomi(c.daiun.name) : '') + (c.daiun.stemStar ? '・' + tyCell(c.daiun.stemStar) : '') + '</p>' + periodDetailBody(r, c.daiun);
+          h += '<div class="unki-block"><h3>' + unkiHeading('daiun', c.daiun, r) + qTip('daiun', '大運') + '</h3><p class="note">' + (c.daiun.from ? '数え' + c.daiun.from + '〜' + c.daiun.to + '歳' : '') + (c.daiun.name ? '・' + kanshiYomi(c.daiun.name) : '') + (c.daiun.stemStar ? '・' + tyCell(c.daiun.stemStar) : '') + '</p>' + periodDetailBody(r, c.daiun, 'daiun', reading);
           h += periodNotesHtml(r, '大運', c.daiun, 'この10年');
-          h += luckRelHtml(r, '大運', c.daiun, 'この10年（大運' + (c.daiun.name ? ' ' + c.daiun.name : '') + '）');
+          h += luckRelHtml(r, '大運', c.daiun, 'この10年（大運' + (c.daiun.name ? ' ' + c.daiun.name : '') + '）', 'daiun');
           h += '</div>';
         }
         if (c.ryunen) {
-          h += '<div class="unki-block"><h3>' + unkiHeading('year', c.ryunen, r) + qTip('ryunen', '流年') + '</h3>' + periodDetailBody(r, c.ryunen);
+          h += '<div class="unki-block"><h3>' + unkiHeading('year', c.ryunen, r) + qTip('ryunen', '流年') + '</h3>' + periodDetailBody(r, c.ryunen, 'year', reading);
           h += periodNotesHtml(r, '流年', c.ryunen, '今年');
-          h += luckRelHtml(r, '流年', c.ryunen, '今年（' + ryunenYear(r) + (c.ryunen.name ? ' ' + c.ryunen.name : '') + '）');
+          h += luckRelHtml(r, '流年', c.ryunen, '今年（' + ryunenYear(r) + (c.ryunen.name ? ' ' + c.ryunen.name : '') + '）', 'year');
           h += '</div>';
         }
         if (c.ryugetsu) {
-          h += '<div class="unki-block"><h3>' + unkiHeading('month', c.ryugetsu, r) + qTip('ryugetsu', '月運') + '</h3>' + periodDetailBody(r, c.ryugetsu);
+          h += '<div class="unki-block"><h3>' + unkiHeading('month', c.ryugetsu, r) + qTip('ryugetsu', '月運') + '</h3>' + periodDetailBody(r, c.ryugetsu, 'month', reading);
           h += periodNotesHtml(r, '流月', c.ryugetsu, '今月');
-          h += luckRelHtml(r, '流月', c.ryugetsu, '今月');
+          h += luckRelHtml(r, '流月', c.ryugetsu, '今月', 'month');
           h += '</div>';
         }
         if (c.ryujitsu) {
-          if (c.ryunen && c.ryujitsu.name === c.ryunen.name) {
-            h += '<div class="unki-block" id="today-detail"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3>' + junImg(c.ryujitsu.juniun) + illustImg(c.ryujitsu.stemStar) + '<p>今日は、今年の流れの中で、目の前のひとつに取り組む日です。ひとつ終えたら、小さく区切りをつけましょう。</p></div>';
-          } else {
-            h += '<div class="unki-block" id="today-detail"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3>' + dayDetailBody(r, c.ryujitsu) + '</div>';
-          }
+          h += '<div class="unki-block" id="today-detail"><h3>' + unkiHeading('day', c.ryujitsu, r) + '</h3>' +
+            periodDetailBody(r, c.ryujitsu, 'day', reading) + '</div>';
         }
         h += '</section>';
         h += fortuneHtml(r);
