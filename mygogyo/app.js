@@ -2237,16 +2237,48 @@
     var dayDetail = dayDirection + (dr.kind === '比和' ? '' : '・' + dr.dir);
     var imgA = T.nikkan[rA.dayStem] ? T.nikkan[rA.dayStem].img : rA.dayStem;
     var imgB = T.nikkan[rB.dayStem] ? T.nikkan[rB.dayStem].img : rB.dayStem;
-    var text = T.compatReading(c, rA, rB, nameA, nameB);
-    var paras = text.split('\n\n').filter(Boolean);
-    var heads = ['おふたりの中心', '日干の流れ'];
+    var a = { chart: rA, name: nameA, stars: T.starsByGroup(rA, S) };
+    var b = { chart: rB, name: nameB, stars: T.starsByGroup(rB, S) };
+    var reading = T.compatReading(c, a, b, relation, S);
     var joins = ['kangou', 'shigou', 'hankai', 'sankyoku'].filter(function (key) { return c.between[key].length; });
-    var h = '';
-    h += '<section class="card summary" id="guide-a-sum"><h2>ふたりの相性</h2><div class="sum-lines">';
-    h += '<div class="sum-item"><span class="lbl">' + ty('日干') + 'の関係</span><p>' + esc(nameA) + 'は' + kanYomi(rA.dayStem) + '（' + esc(imgA) + '）、' + esc(nameB) + 'は' + kanYomi(rB.dayStem) + '（' + esc(imgB) + '）。' + tyCell(dr.kind) + '（' + esc(dayDetail) + '）です。</p></div>';
-    h += '<div class="sum-item"><span class="lbl">五行の特徴</span><p>' + esc(nameA) + 'は' + esc(gogyoSummaryLine(rA, true)) + '　' + esc(nameB) + 'は' + esc(gogyoSummaryLine(rB, true)) + '</p></div>';
-    h += '<div class="sum-item"><span class="lbl">ひとこと</span><p>' + (joins.length ? 'おふたりの命式には、' + joins.map(function (key) { return REL_NAMES[key]; }).join('・') + 'が見られます。力を合わせるときに、自然とつながりやすい組み合わせです。' : '目立つ合は少なめです。個性を保ったまま、ちょうどよい距離で歩ける組み合わせと見ることもできます。') + '</p></div>';
-    h += '</div></section>';
+    var tensions = ['chuu', 'kei', 'gai'].filter(function (key) { return c.between[key] && c.between[key].length; });
+    var tensionNames = tensions.map(function (key) { return REL_NAMES[key]; }).join('・');
+    var oneLine;
+    if (joins.length) {
+      oneLine = 'おふたりの命式には、' + joins.map(function (key) { return REL_NAMES[key]; }).join('・') + 'が見られます。力を合わせるときに、自然とつながりやすい組み合わせです。';
+      if (tensions.length) {
+        oneLine += '一方で、' + tensionNames + 'も見られます。刺激や考え方の違いが、お互いの新しい気づきになることもあります。';
+      }
+    } else if (tensions.length) {
+      oneLine = '目立つ合は少なめで、' + tensionNames + 'が見られます。違いがあるからこそ刺激し合える組み合わせで、個性を保ったまま、ちょうどよい距離で歩ける関係と見ることもできます。';
+    } else {
+      oneLine = '目立つ合は少なめです。個性を保ったまま、ちょうどよい距離で歩ける組み合わせと見ることもできます。';
+    }
+    // 見出しを含む要約全体で調整し、強みの場面は必ず残す。
+    function compatSummaryHtml(scenes) {
+      var h = '';
+      h += '<section class="card summary" id="guide-a-sum"><h2>ふたりの相性</h2><div class="sum-lines">';
+      h += '<div class="sum-item"><span class="lbl">' + ty('日干') + 'の関係</span><p>' + esc(nameA) + 'は' + kanYomi(rA.dayStem) + '（' + esc(imgA) + '）、' + esc(nameB) + 'は' + kanYomi(rB.dayStem) + '（' + esc(imgB) + '）。' + tyCell(dr.kind) + '（' + esc(dayDetail) + '）です。</p></div>';
+      h += '<div class="sum-item"><span class="lbl">おたがいの星</span><p>' + esc(reading.stars + scenes.stars) + '</p></div>';
+      h += '<div class="sum-item"><span class="lbl">五行の特徴</span><p>' + esc(nameA) + 'は' + esc(gogyoSummaryLine(rA, true)) + '　' + esc(nameB) + 'は' + esc(gogyoSummaryLine(rB, true)) + '</p></div>';
+      h += '<div class="sum-item"><span class="lbl">ふたりの強み</span><p>' + esc(reading.strength) + '</p></div>';
+      h += '<div class="sum-item"><span class="lbl">違いの活かし方</span><p>' + esc(reading.difference + scenes.difference) + '</p></div>';
+      h += '<div class="sum-item"><span class="lbl">関係別の見どころ</span><p>' + esc(reading.focus + scenes.focus) + '</p></div>';
+      h += '<div class="sum-item"><span class="lbl">ひとこと</span><p>' + esc(oneLine + reading.core) + '</p></div>';
+      h += '</div></section>';
+      return h;
+    }
+    var scenes = Object.assign({}, reading.scenes);
+    var h = compatSummaryHtml(scenes);
+    ['focus', 'difference', 'stars'].some(function (key) {
+      var text = h.replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot);/g, ' ');
+      if (Array.from(text).length <= 850) return true;
+      if (scenes[key]) {
+        scenes[key] = '';
+        h = compatSummaryHtml(scenes);
+      }
+      return false;
+    });
 
     var setsuiriNames = [];
     if (hasSetsuiriTimeNote(rA.input)) setsuiriNames.push(nameA === 'あなた' ? nameA : 'あなた（' + nameA + '）');
@@ -2265,8 +2297,6 @@
     h += '<div class="gogyo-comparison"><div class="two">' + gogyoSvg(rA, 'ga', 'あなた') + gogyoSvg(rB, 'gb', 'お相手') + '</div>';
     h += legendHtml();
     h += gogyoCompare(c.gogyoA, c.gogyoB, nameA, nameB) + '</div>';
-    var a = { chart: rA, name: nameA, stars: T.starsByGroup(rA, S) };
-    var b = { chart: rB, name: nameB, stars: T.starsByGroup(rB, S) };
     h += '<div id="aisho-cycle-reading"><h3>ふたりで回す相生の循環</h3>';
     var pairs = strongElementPairs(a, b);
     var cycle = T.compatCycleReading(a, b, pairs.find(function (pair) { return pair.kind === '相生'; }), relation);
@@ -2288,7 +2318,10 @@
     h += '</section>';
 
     h += '<section class="card text" id="guide-a-read"><h2>相性の鑑定' + qTip('aisho', '相性') + '</h2>';
-    paras.forEach(function (para, i) { h += '<h4>' + esc(heads[i] || '続き') + '</h4>' + parasHtml(para); });
+    reading.sections.forEach(function (section) {
+      h += '<h4>' + esc(section.title) + '</h4>';
+      section.paragraphs.forEach(function (p) { h += '<p>' + esc(p) + '</p>'; });
+    });
     h += '</section>';
 
     h += '<section class="card" id="guide-a-day"><h2>' + ty('日干') + 'の関係' + qTip('dayrel', '日干の関係') + qTip('hiwa', '比和') + ' ' + ty('比和') + qTip('shosei', '相生') + ' ' + ty('相生') + qTip('shokoku', '相剋') + ' ' + ty('相剋') + '</h2>';
