@@ -2335,16 +2335,31 @@
     } else {
       oneLine = '目立つ合は少なめです。個性を保ったまま、ちょうどよい距離で歩ける組み合わせと見ることもできます。';
     }
-    var h = '';
-    h += '<section class="card summary" id="guide-a-sum"><h2>ふたりの相性</h2><div class="sum-lines">';
-    h += '<div class="sum-item"><span class="lbl">' + ty('日干') + 'の関係</span><p>' + esc(nameA) + 'は' + kanYomi(rA.dayStem) + '（' + esc(imgA) + '）、' + esc(nameB) + 'は' + kanYomi(rB.dayStem) + '（' + esc(imgB) + '）。' + tyCell(dr.kind) + '（' + esc(dayDetail) + '）です。</p></div>';
-    h += '<div class="sum-item"><span class="lbl">おたがいの星</span><p>' + esc(reading.stars) + '</p></div>';
-    h += '<div class="sum-item"><span class="lbl">五行の特徴</span><p>' + esc(nameA) + 'は' + esc(gogyoSummaryLine(rA, true)) + '　' + esc(nameB) + 'は' + esc(gogyoSummaryLine(rB, true)) + '</p></div>';
-    h += '<div class="sum-item"><span class="lbl">ふたりの強み</span><p>' + esc(reading.strength) + '</p></div>';
-    h += '<div class="sum-item"><span class="lbl">違いの活かし方</span><p>' + esc(reading.difference) + '</p></div>';
-    h += '<div class="sum-item"><span class="lbl">関係別の見どころ</span><p>' + esc(reading.focus) + '</p></div>';
-    h += '<div class="sum-item"><span class="lbl">ひとこと</span><p>' + esc(oneLine + reading.core) + '</p></div>';
-    h += '</div></section>';
+    // 見出しを含む要約全体で調整し、強みの場面は必ず残す。
+    function compatSummaryHtml(scenes) {
+      var h = '';
+      h += '<section class="card summary" id="guide-a-sum"><h2>ふたりの相性</h2><div class="sum-lines">';
+      h += '<div class="sum-item"><span class="lbl">' + ty('日干') + 'の関係</span><p>' + esc(nameA) + 'は' + kanYomi(rA.dayStem) + '（' + esc(imgA) + '）、' + esc(nameB) + 'は' + kanYomi(rB.dayStem) + '（' + esc(imgB) + '）。' + tyCell(dr.kind) + '（' + esc(dayDetail) + '）です。</p></div>';
+      h += '<div class="sum-item"><span class="lbl">おたがいの星</span><p>' + esc(reading.stars + scenes.stars) + '</p></div>';
+      h += '<div class="sum-item"><span class="lbl">五行の特徴</span><p>' + esc(nameA) + 'は' + esc(gogyoSummaryLine(rA, true)) + '　' + esc(nameB) + 'は' + esc(gogyoSummaryLine(rB, true)) + '</p></div>';
+      h += '<div class="sum-item"><span class="lbl">ふたりの強み</span><p>' + esc(reading.strength) + '</p></div>';
+      h += '<div class="sum-item"><span class="lbl">違いの活かし方</span><p>' + esc(reading.difference + scenes.difference) + '</p></div>';
+      h += '<div class="sum-item"><span class="lbl">関係別の見どころ</span><p>' + esc(reading.focus + scenes.focus) + '</p></div>';
+      h += '<div class="sum-item"><span class="lbl">ひとこと</span><p>' + esc(oneLine + reading.core) + '</p></div>';
+      h += '</div></section>';
+      return h;
+    }
+    var scenes = Object.assign({}, reading.scenes);
+    var h = compatSummaryHtml(scenes);
+    ['focus', 'difference', 'stars'].some(function (key) {
+      var text = h.replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot);/g, ' ');
+      if (Array.from(text).length <= 850) return true;
+      if (scenes[key]) {
+        scenes[key] = '';
+        h = compatSummaryHtml(scenes);
+      }
+      return false;
+    });
 
     var setsuiriNames = [];
     if (hasSetsuiriTimeNote(rA.input)) setsuiriNames.push(nameA === 'あなた' ? nameA : 'あなた（' + nameA + '）');
