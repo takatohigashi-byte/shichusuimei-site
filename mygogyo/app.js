@@ -375,7 +375,7 @@
       '<div class="sum-item"><span class="lbl">' + ty('日干') + '＝あなた</span><p>' + kanYomi(r.dayStem) + '（' + esc(nk.img) + '）</p></div>' +
       '<div class="sum-item"><span class="lbl">' + ty('五行') + 'の特徴</span><p>' + esc(gogyoSummaryLine(r)) + '</p></div>' +
       '<div class="sum-item"><span class="lbl">今年のひとこと</span><p>' + esc(yearLine) + '</p></div>' +
-      '</div></section>';
+      '</div><a class="actions tekishoku-link" href="#guide-tekishoku">適職診断を見る <span aria-hidden="true">↓</span></a></section>';
   }
   function ryunenYear(r) {
     var t = r.input.target;
