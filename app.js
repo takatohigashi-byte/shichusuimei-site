@@ -656,13 +656,19 @@
     var count = r.groups[group].count;
     return T.periodBalanceStar[group][groupLevel(count)].replace('{star}', stem).replace('{n}', count);
   }
-  function personalEssence(r) {
-    var copy = T.personalEssence;
-    var groups = Object.keys(copy.groups);
+  function groupBalance(r) {
+    var groups = Object.keys(T.personalEssence.groups);
     var max = groups.reduce(function (best, group) {
       return r.groups[group].count > r.groups[best].count ? group : best;
     });
-    var group = r.groups[max].count >= 3 ? max : groups.find(function (name) { return r.groups[name].count === 0; });
+    return {
+      many: r.groups[max].count >= 3 ? max : null,
+      zero: groups.find(function (name) { return r.groups[name].count === 0; })
+    };
+  }
+  function personalEssence(r, balance) {
+    var copy = T.personalEssence;
+    var group = balance.many || balance.zero;
     if (!group) return copy.even;
     var n = r.groups[group].count;
     var level = n === 0 ? 'zero' : 'many';
@@ -1143,8 +1149,35 @@
       }
       h += parasHtml(junText(mon.juniun));
     }
-    h += ikashiHtml(pillarAction(mon, 'month', 'kakkyoku'));
+    // 同じ行動は直後の「次の一歩」にまとめる。
+    var action = pillarAction(mon, 'month', 'kakkyoku');
+    if (!action.endsWith(T.tekishoku.step[STAR_GROUP[mon.stemStar]])) h += ikashiHtml(action);
     return h + '</section>';
+  }
+
+  function tekishokuHtml(r, balance) {
+    var copy = T.tekishoku;
+    var star = r.pillars.month.stemStar;
+    var group = STAR_GROUP[star];
+    var many = balance.many, zero = balance.zero;
+    var values = { star: star, many: many, zero: zero, n: many && r.groups[many].count };
+    var h = '<section class="card text" id="guide-tekishoku"><h2>' + esc(copy.title) + '</h2>';
+    h += '<p class="note">' + esc(markSeen(copy.intro)) + '</p>';
+    h += '<p>' + esc(fillReading(copy.style[group], values)) + '</p>';
+    h += '<p>' + esc(fillReading(copy.starLead, values) + copy.stars[star] +
+      (many === group ? copy.emphasis : '')) + '</p>';
+    if (copy.supplement[star]) h += '<p>' + esc(copy.supplement[star]) + '</p>';
+
+    function paragraph(text) {
+      var body = dedupSentences(text).join('');
+      return body ? '<p>' + esc(body) + '</p>' : '';
+    }
+    if (many && many !== group) h += paragraph(fillReading(copy.manyLead, values) + copy.many[many]);
+    if (zero) h += paragraph(fillReading(copy.zeroLead, values) + copy.zero[zero]);
+    if (!many && !zero) h += paragraph(copy.even);
+    h += '<h3>' + esc(copy.stepTitle) + '</h3><p>' + esc(copy.step[group]) + '</p>';
+    h += paragraph(copy.closing);
+    return h + '<!-- tekishoku-learning-slot: 今は空。学びの紹介を足すときはここだけ --></section>';
   }
 
   function dayStageBody(p, elements) {
@@ -2125,7 +2158,8 @@
     h += illustImg(r.dayStem);
     h += '<p class="note">いつの時期も変わらない、あなたの芯がここにあります。</p>';
     h += nikkanHtml(T.nikkan[r.dayStem]);
-    h += '<p>' + esc(personalEssence(r)) + '</p>';
+    var balance = groupBalance(r);
+    h += '<p>' + esc(markSeen(personalEssence(r, balance))) + '</p>';
     if (nayinText) {
       h += '<h3 id="' + nayinId + '">あなたの納音</h3>';
       h += '<p class="note">' + esc(T.nayinIntro) + '</p>';
@@ -2135,6 +2169,7 @@
     h += '</section>';
 
     h += monthCoreHtml(r);
+    h += tekishokuHtml(r, balance);
     h += stagesHtml(r);
     h += calmSectionHtml(r);
     h += '</div>';
