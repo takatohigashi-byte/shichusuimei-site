@@ -18,14 +18,37 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="四柱推命鑑定">
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="hoshi.css?v=20261217">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="hoshi.css?v=20261217b">
 <script defer src="ga4-events.js?v=20261215c"></script>
+<link rel="stylesheet" href="guide-illust.css?v=20261217c">
 </head>
 <body>
   <main id="guidance" class="panel guidance">
     <h1>星の巡り</h1>
     <p>このサイトでは、12年を2年ずつ六つの時期に分けて読みます。円のてっぺんの「1」から時計回りにたどってみてください。</p>
     <div id="cycle-example" class="diagram"></div>
+    <figure class="guide-figure" id="cycle-turn">
+      <svg viewBox="0 0 300 112" role="img" aria-label="11・12年目の空亡を経て、次の1・2年目の旅立ちへ。">
+        <rect x="10" y="14" width="122" height="84" rx="16" fill="#e1dce6"/>
+        <rect x="168" y="14" width="122" height="84" rx="16" fill="#f8cbda"/>
+        <text x="71" y="47">11・12年目</text><text x="71" y="78">空亡</text>
+        <path d="M138 56H161 M152 47L161 56L152 65" stroke="#7c2d5e" stroke-width="3" fill="none"/>
+        <text x="229" y="47">1・2年目</text><text x="229" y="78">旅立ち</text>
+      </svg>
+    </figure>
+    <figure class="guide-figure" id="cycle-scale">
+      <svg viewBox="0 0 300 136" role="img" aria-label="12年を2年ずつ六つに分けます。月の巡りも12か月を2か月ずつ六つに分けます。">
+        <text x="150" y="32">12年を、2年ずつに</text>
+        <rect x="15" y="49" width="40" height="38" rx="9" fill="#f6b7ce"/>
+        <rect x="61" y="49" width="40" height="38" rx="9" fill="#fcc9a6"/>
+        <rect x="107" y="49" width="40" height="38" rx="9" fill="#f9dfa8"/>
+        <rect x="153" y="49" width="40" height="38" rx="9" fill="#d8f3ec"/>
+        <rect x="199" y="49" width="40" height="38" rx="9" fill="#d9c8f3"/>
+        <rect x="245" y="49" width="40" height="38" rx="9" fill="#c4bec9"/>
+        <path d="M35 49V87 M81 49V87 M127 49V87 M173 49V87 M219 49V87 M265 49V87" stroke="#fff" stroke-width="2"/>
+        <text x="150" y="119">12か月も、2か月ずつに</text>
+      </svg>
+    </figure>
     <p>無料鑑定をすると、今が何年目かを確認できます。</p>
     <a class="button" href="index.html">四柱の鑑定へ</a>
   </main>
@@ -59,6 +82,10 @@
       <section class="panel" aria-labelledby="years-title">
         <h2 id="years-title">年ごとの巡り</h2>
         <p class="note">流年通変星は、あなたの日干から見た、その年ごとの星です。</p>
+        <figure class="guide-figure">
+          <img src="img/term-ryunen.webp" width="160" height="160" loading="lazy" alt="">
+          <figcaption>年ごとの表では、まず今年の欄を探して「流年通変星」を見てみましょう。</figcaption>
+        </figure>
         <div class="table-scroll" tabindex="0" role="region" aria-labelledby="years-title">
           <table aria-labelledby="years-title">
             <thead>
@@ -99,7 +126,7 @@
 
   <script src="tables.js?v=20261130b"></script>
   <script src="shichu.js?v=20261130b"></script>
-  <script src="hoshi.js?v=20261217"></script>
+  <script src="hoshi.js?v=20261217c"></script>
   <script src="install.js?v=20261201a"></script>
 </body>
 </html>
