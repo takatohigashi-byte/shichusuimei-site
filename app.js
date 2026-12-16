@@ -384,7 +384,7 @@
       '<div class="sum-item"><span class="lbl">' + ty('日干') + '＝あなた</span><p>' + kanYomi(r.dayStem) + '（' + esc(nk.img) + '）</p></div>' +
       '<div class="sum-item"><span class="lbl">' + ty('五行') + 'の特徴</span><p>' + esc(gogyoSummaryLine(r)) + '</p></div>' +
       '<div class="sum-item"><span class="lbl">今年のひとこと</span><p>' + esc(yearLine) + '</p></div>' +
-      '</div></section>';
+      '</div><a class="actions tekishoku-link" href="#guide-tekishoku">適職診断を見る <span aria-hidden="true">↓</span></a></section>';
   }
   function ryunenYear(r) {
     var t = r.input.target;
@@ -2461,6 +2461,33 @@
 
     $('outA').innerHTML = h;
     if (guideOn) updateTour();
+  }
+
+  // 適職診断の専用ページでは、通常鑑定の初期化や入力の保存を行わない。
+  var jobForm = document.querySelector('#tekishoku-form');
+  if (jobForm) {
+    var jobResult = $('job-result');
+    function clearJobResult() {
+      jobResult.hidden = true;
+      $('out').innerHTML = '';
+      $('err').textContent = '';
+    }
+    jobForm.addEventListener('input', clearJobResult);
+    jobForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      clearJobResult();
+      try {
+        var result = S.compute(readInput(''));
+        resetSeenSentences();
+        $('out').innerHTML = tekishokuHtml(result, groupBalance(result));
+        jobResult.hidden = false;
+        jobResult.focus();
+        jobResult.scrollIntoView({ block: 'start' });
+      } catch (err) {
+        $('err').textContent = err.message;
+      }
+    });
+    return;
   }
 
   var initialKanteiHtml = $('empty-kantei').outerHTML;
