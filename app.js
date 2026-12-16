@@ -2463,6 +2463,33 @@
     if (guideOn) updateTour();
   }
 
+  // 適職診断の専用ページでは、通常鑑定の初期化や入力の保存を行わない。
+  var jobForm = document.querySelector('#tekishoku-form');
+  if (jobForm) {
+    var jobResult = $('job-result');
+    function clearJobResult() {
+      jobResult.hidden = true;
+      $('out').innerHTML = '';
+      $('err').textContent = '';
+    }
+    jobForm.addEventListener('input', clearJobResult);
+    jobForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      clearJobResult();
+      try {
+        var result = S.compute(readInput(''));
+        resetSeenSentences();
+        $('out').innerHTML = tekishokuHtml(result, groupBalance(result));
+        jobResult.hidden = false;
+        jobResult.focus();
+        jobResult.scrollIntoView({ block: 'start' });
+      } catch (err) {
+        $('err').textContent = err.message;
+      }
+    });
+    return;
+  }
+
   var initialKanteiHtml = $('empty-kantei').outerHTML;
   var initialAishoHtml = $('empty-aisho').outerHTML;
   function emptyKanteiHtml() {
