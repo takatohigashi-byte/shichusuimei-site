@@ -550,6 +550,28 @@ th{background:rgba(253,238,230,.92)}
    ヒーローの見た目は絵のAIの完成絵（img/hero-art-sunset.jpg）をそのまま置く形に切り替えた。
    合議レビューで入れた文字の後ろの光（スクリム）は廃止。背面の空（img/sunset-sky-bg.jpg）は、
    手本の明るさに寄せてピンクの帯を上へ・全体を明るく調整済み ===== */
+#familyRegistry{margin-top:16px;padding:10px 14px;background:linear-gradient(110deg,#fff0f5,#fff5e9);border-radius:16px;color:#70435f;font-size:.85rem}
+#familyRegistry summary{cursor:pointer;color:#7c2d5e;font-size:1rem;font-weight:bold;line-height:44px}
+#familyRegistry p{margin:2px 0 4px}
+#familyForm{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin:6px 0 14px}
+#familyForm label{margin:0;min-width:0;color:#70435f}
+#familyForm label:nth-child(-n+2),#familyForm button{grid-column:1/-1}
+#familyForm :is(input,select),#familyPicker{width:100%;min-width:0;min-height:44px;font-size:16px}
+#familyForm button{justify-self:start}
+#familyStatus{color:#7c2d5e;font-weight:bold}
+#familyList{list-style:none;margin:0;padding:0}
+#familyList li{display:flex;align-items:center;border-top:1px solid var(--line);gap:6px;padding:4px 0}
+#familyList button{background:none;box-shadow:none;letter-spacing:normal;color:#7c2d5e;padding:6px 4px;min-height:44px}
+#familyList button:first-child{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;line-height:1.5}
+#familyList small{display:block;font-weight:normal;color:#70435f}
+#familyList button:last-child{flex:none;font-size:.82rem;padding-inline:10px;border:1px solid #ddafbf}
+#fa .two{width:100%;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+#fa .two input:not([type=checkbox]),#fa .two select{min-width:0;max-width:100%}
+#familyPicker{margin-bottom:8px;text-overflow:ellipsis}
+#out h2,#out h3,#outA h2,#outA h3{overflow-wrap:anywhere}
+@media(max-width:760px){#fa .two{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:761px){#familyForm{grid-template-columns:2fr 2fr 1.5fr 1fr}#familyForm label:nth-child(-n+2){grid-column:auto}}
+@media print{#familyRegistry{display:none}}
 </style>
 <script defer src="ga4-events.js?v=20261215c"></script>
 </head>
@@ -600,7 +622,7 @@ th{background:rgba(253,238,230,.92)}
     <label>性別<select id="gender"><option>女</option><option>男</option></select></label>
     <label>どの日の運を見る？（ふつうは今日）<input type="date" id="target"></label>
     <button type="submit">鑑定する</button>
-    <p class="note" id="savedNote" hidden>前回の入力は、この端末の中だけに覚えています（サーバーには送りません）。<button type="button" id="forgetInput">端末の記憶を消す</button></p>
+    <p class="note" id="savedNote" hidden>前回の入力は、この端末の中だけに覚えています（サーバーには送りません）。<button type="button" id="forgetInput">前回の入力を消す</button></p>
     <details id="debugSettings" hidden>
       <summary>計算設定（検証用）</summary>
       <label>節入り判定<select id="mode"><option value="simple">簡易（日付のみで判定）</option><option value="precise" selected>精密（節入り時刻・JST）※標準</option></select></label>
@@ -608,6 +630,21 @@ th{background:rgba(253,238,230,.92)}
     </details>
   </form>
   <p class="warn" id="err"></p>
+  <div id="familyRegistry">
+    <details id="familyEditor">
+      <summary>家族・友達を登録</summary>
+      <form id="familyForm" autocomplete="off">
+        <label>名前（ニックネームでも可）<input id="familyName" type="text" maxlength="20" required></label>
+        <label>生年月日<input id="familyBirth" type="text" inputmode="numeric" placeholder="例：19870617" required></label>
+        <label>生まれた時間（任意）<input id="familyTime" type="time"></label>
+        <label>性別<select id="familyGender" required><option value="">選択</option><option>女</option><option>男</option></select></label>
+        <button type="submit">登録する</button>
+      </form>
+    </details>
+    <p>登録した情報は、このスマホ・パソコンの中だけに保存されます。ほしのわには送られません</p>
+    <div id="familyStatus" role="status"></div>
+    <ul id="familyList" aria-label="登録した家族・友達"></ul>
+  </div>
   <p class="zukan-bar"><a class="zukan-btn" href="#zukan-root">📖 用語ずかん（漢字の意味）</a> <a class="zukan-btn" href="guide.html">♡ 四柱推命を知る</a></p>
 </section>
 <div id="out">
@@ -645,6 +682,7 @@ th{background:rgba(253,238,230,.92)}
       </div>
       <div>
         <p class="who">お相手</p>
+        <select id="familyPicker" aria-label="登録した家族・友達からお相手を選ぶ" hidden></select>
         <label>お名前（任意）<input type="text" id="bName" placeholder="お相手" maxlength="20"></label>
         <label>生年月日<input type="text" id="bBirth" inputmode="numeric" placeholder="例：19870617" required></label>
         <label>生まれた時間<input type="time" id="bTime"></label>
@@ -903,7 +941,7 @@ th{background:rgba(253,238,230,.92)}
 <script src="texts.js?v=20261216a"></script>
 <script src="hoshi.js?v=20261202a"></script>
 <script src="illust.js?v=20261206r"></script>
-<script src="app.js?v=20261216a"></script>
+<script src="app.js?v=20261217a"></script>
 <script src="install.js?v=20261201a"></script>
 </body>
 </html>
