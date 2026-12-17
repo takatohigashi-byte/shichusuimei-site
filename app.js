@@ -207,6 +207,26 @@
       '<h4 id="period-advice-' + kind + '">おすすめの過ごし方</h4>' + parasHtml(dw(intro)) + advice +
       (careHtml ? '<h4>気をつけること</h4>' + careHtml : '');
   }
+  function todayLucky(r, stem) {
+    var points = natalGogyoPoints(r);
+    var min = Math.min.apply(null, S.ELEMS.map(function (e) { return points[e]; }));
+    var least = S.ELEMS.filter(function (e) { return points[e] === min; });
+    // 同点のときも同じ人には同じ五行を選ぶ。基準日より前の生まれにも対応。
+    var birth = S.serial(r.input.y, r.input.m, r.input.d);
+    var offset = function (n) { return ((birth % n) + n) % n; };
+    var weak = least[offset(least.length)];
+    var elem = S.STEM_ELEM[stem];
+    var lucky = T.todayShort.lucky;
+    var pairs = lucky.pairs[weak];
+    // 日干は各五行の陽・陰の順。同じ五行が続く日も別の組にする。
+    var dayIndex = S.ELEMS.indexOf(elem) * 2 + S.STEMS.indexOf(stem) % 2;
+    // 同じ五行が少ない人の間でも、誕生年と生年月日の通算日で候補をずらす。
+    var pair = pairs[(dayIndex + r.input.y + offset(pairs.length)) % pairs.length];
+    return {
+      color: pair[0], item: pair[1],
+      reason: lucky.day[elem] + 'あなたは' + weak + 'の気が少なめなので、' + pair[0] + 'を身近な小物に取り入れてみませんか。'
+    };
+  }
   function todayShortCard(r) {
     var day = r.current && r.current.ryujitsu;
     if (!day) return '';
@@ -214,12 +234,11 @@
     var starName = day.stemStar;
     var star = short.star[starName];
     var un = short.un[day.juniun];
-    var elem = S.STEM_ELEM[day.name.charAt(0)];
     var group = STAR_GROUP[starName];
     var count = r.groups[group].count;
     var low = T.juniunEnergy[day.juniun] === 'low';
     var few = groupLevel(count) === 'few';
-    var lucky = short.lucky[elem];
+    var lucky = todayLucky(r, day.name.charAt(0));
     var effect;
     if (count === 0) {
       effect = short.fill[group].replace(/\{star\}/g, starName);
@@ -228,7 +247,6 @@
     } else {
       effect = short.normal.replace(/\{group\}/g, group).replace(/\{star\}/g, starName);
     }
-    var dayOfMonth = r.input.target.d;
     // デザインは案C（白ガラス＋星イラスト主役、東さん決定 2026-12-06）。十神と十二運の両方を明示し、「詳しくは」はボタンにする
     var stageFirst = splitSentences(T.juniunStageIntro[day.juniun])[0] || '';
     var JUN_ROMAJI = { '長生': 'chosei', '沐浴': 'mokuyoku', '冠帯': 'kantai', '建禄': 'kenroku', '帝旺': 'teiou', '衰': 'sui', '病': 'byo', '死': 'shi', '墓': 'bo', '絶': 'zetsu', '胎': 'tai', '養': 'yo' };
@@ -241,8 +259,9 @@
       esc(star.short + '星の日。' + (few ? '' : effect)) + '</p>' +
       '<div class="today-jun-row"><img class="today-jun-img" src="img/junmotif-' + (JUN_ROMAJI[day.juniun] || 'zetsu') + '.webp" alt="' + esc(day.juniun) + 'のイラスト"><p>' + esc(stageFirst + (low || few ? '' : un.tone + '、' + un.end)) + '</p></div>' +
       (low ? '<p>' + esc(T.periodReading.lowToday) + '</p>' : few ? '' : '<p>' + esc(star.action) + '</p>') +
-      '<div class="today-lucky"><span class="today-lucky-badge">ラッキーカラー：' + esc(lucky.color.join('・')) + '</span>' +
-      '<span class="today-lucky-badge">ラッキーアイテム：' + esc(lucky.items[dayOfMonth % lucky.items.length]) + '</span></div>' +
+      '<div class="today-lucky"><span class="today-lucky-badge">今日の星の色：' + esc(lucky.color) + '</span>' +
+      '<span class="today-lucky-badge">今日の星のアイテム：' + esc(lucky.item) + '</span></div>' +
+      '<p>' + esc(lucky.reason) + '</p>' +
       '<a class="today-detail-btn" href="#today-detail">詳しい今日の運勢はこちら</a></section>';
   }
   var BRANCH_BODY_STEM = { 子: '壬', 丑: '己', 寅: '甲', 卯: '乙', 辰: '戊', 巳: '丁', 午: '丙', 未: '己', 申: '庚', 酉: '辛', 戌: '戊', 亥: '癸' };
