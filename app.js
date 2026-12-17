@@ -701,17 +701,18 @@
     Object.keys(o.secs || {}).forEach(function (k) { s += '<h4>' + esc(k) + '</h4>' + parasHtml(o.secs[k]); });
     return s;
   }
-  function readInput(prefix) {
+  function readInput(prefix, person) {
     prefix = prefix || '';
     var birthId = prefix ? prefix + 'Birth' : 'birth';
     var timeId = prefix ? prefix + 'Time' : 'time';
     var notimeId = prefix ? prefix + 'Notime' : 'notime';
     var genderId = prefix ? prefix + 'Gender' : 'gender';
-    var b = ymd($(birthId).value);
+    var b = ymd(person ? person.birth : $(birthId).value);
     if (!b.y || b.y < 1901 || b.y > 2099) throw new Error('生年月日は1901〜2099年で入力してください');
     var hour = null, minute = 0;
-    if (!$(notimeId).checked && $(timeId).value) { var t = $(timeId).value.split(':').map(Number); hour = t[0]; minute = t[1]; }
-    var gender = $(genderId).value;
+    var time = person ? person.time : (!$(notimeId).checked && $(timeId).value);
+    if (time) { var t = time.split(':').map(Number); hour = t[0]; minute = t[1]; }
+    var gender = person ? person.gender : $(genderId).value;
     var mode = $('mode') ? $('mode').value : 'precise';
     var zokanMode = $('zokanMode') ? $('zokanMode').value : 'since';
     var target = !prefix && $('target');
@@ -2551,17 +2552,115 @@
     $('notime').checked = false; $('time').disabled = false;
     if ($('savedNote')) $('savedNote').hidden = true;
   }
-  function run(e) {
+  function initFamilyRegistry() {
+    var key = 'shichu_family_v1';
+    var form = $('familyForm'), picker = $('familyPicker'), list = $('familyList');
+    var status = $('familyStatus');
+    function readPeople() {
+      var raw = localStorage.getItem(key);
+      var people = raw === null ? [] : JSON.parse(raw);
+      if (!Array.isArray(people) || !people.every(function (p) {
+        return p && typeof p.name === 'string' && p.name.trim() && p.name.length <= 20 &&
+          typeof p.birth === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.birth) &&
+          ymd(p.birth).y >= 1901 && p.birth <= todayStr &&
+          typeof p.time === 'string' && /^(?:([01]\d|2[0-3]):[0-5]\d)?$/.test(p.time) &&
+          (p.gender === '女' || p.gender === '男');
+      })) throw Error();
+      return people;
+    }
+    function update(change) {
+      try {
+        var people = readPeople();
+        if (change) {
+          change(people);
+          if (people.length) localStorage.setItem(key, JSON.stringify(people));
+          else localStorage.removeItem(key);
+        }
+        status.textContent = '';
+        draw(people);
+        return true;
+      } catch (err) {
+        status.textContent = '登録情報を読み書きできませんでした。ブラウザの保存設定や空き容量をご確認ください。';
+        return false;
+      }
+    }
+    function draw(people) {
+      list.replaceChildren();
+      picker.replaceChildren(new Option('登録した家族・友達から選ぶ', ''));
+      picker.hidden = !people.length;
+      people.forEach(function (person, i) {
+        var row = document.createElement('li');
+        var open = document.createElement('button'), remove = document.createElement('button');
+        open.type = remove.type = 'button';
+        open.textContent = person.name;
+        var info = document.createElement('small');
+        info.textContent = fmtD(ymd(person.birth)) + '　鑑定を見る ›';
+        open.appendChild(info);
+        open.onclick = function () { run(null, person); };
+        remove.textContent = '削除';
+        remove.setAttribute('aria-label', person.name + 'の登録を削除');
+        remove.onclick = function () {
+          if (!window.confirm(person.name + 'の登録を削除しますか？')) return;
+          update(function (current) {
+            // 別のタブで一覧が変わったときに、別人を消さない。
+            if (JSON.stringify(current[i]) === JSON.stringify(person)) current.splice(i, 1);
+          });
+        };
+        row.append(open, remove);
+        list.appendChild(row);
+        picker.add(new Option(person.name + '（' + person.birth + '）', String(i)));
+      });
+      picker.onchange = function () {
+        var person = people[this.value];
+        if (!person) return;
+        $('bName').value = person.name;
+        $('bBirth').value = person.birth;
+        $('bTime').value = person.time;
+        $('bNotime').checked = $('bTime').disabled = !person.time;
+        $('bGender').value = person.gender;
+        this.value = '';
+      };
+    }
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var name = $('familyName').value.trim();
+      if (!name) { status.textContent = '名前を入力してください。'; return; }
+      var b;
+      try { b = ymd($('familyBirth').value); }
+      catch (err) { status.textContent = err.message; return; }
+      var birth = b.y + '-' + pad2(b.m) + '-' + pad2(b.d);
+      if (b.y < 1901 || birth > todayStr) {
+        status.textContent = '生年月日は1901年から今日までの日付で入力してください。';
+        return;
+      }
+      if (update(function (people) {
+        people.push({ name: name, birth: birth, time: $('familyTime').value, gender: $('familyGender').value });
+      })) {
+        form.reset();
+        $('familyEditor').open = false;
+        status.textContent = '登録しました。名前をタップすると鑑定が開きます。';
+      }
+    });
+    window.addEventListener('storage', function (event) {
+      if (event.key === key || event.key === null) update();
+    });
+    update();
+  }
+  if (document.querySelector('#familyRegistry')) initFamilyRegistry();
+
+  function run(e, person) {
     if (e) e.preventDefault();
-    var msg = missingTime('', '');
+    var msg = !person && missingTime('', '');
     if (msg) { showInputError(false, msg); return; }
     $('err').textContent = '';
     try {
-      var input = readInput('');
+      var input = readInput('', person);
       var result = S.compute(input);
-      result.displayName = $('birthName').value.trim();
-      saveLastInput(input);
-      if ($('savedNote')) $('savedNote').hidden = false;
+      result.displayName = person ? person.name : $('birthName').value.trim();
+      if (!person) {
+        saveLastInput(input);
+        if ($('savedNote')) $('savedNote').hidden = false;
+      }
       render(result);
       // フォームからの鑑定だけを数え、撮影用の自動実行や再描画は除く。
       if (e && typeof gtag === 'function') {
